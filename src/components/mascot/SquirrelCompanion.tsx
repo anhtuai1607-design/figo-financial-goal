@@ -26,7 +26,15 @@ interface CompanionAdvice {
   message: string;
   action?: {
     label: string;
-    to?: "/" | "/transactions" | "/budgets" | "/bills" | "/goals" | "/assistant" | "/settings";
+    to?:
+      | "/"
+      | "/transactions"
+      | "/budgets"
+      | "/bills"
+      | "/goals"
+      | "/assistant"
+      | "/guide"
+      | "/settings";
     onClick?: () => void;
   };
 }
@@ -194,6 +202,15 @@ function useSquirrelState() {
             ? `Tháng này bạn đã ghi ${totals.count} giao dịch rồi đó.`
             : "Chưa có giao dịch. Nhấn “Ghi giao dịch” để thêm khoản đầu tiên.",
         action: { label: "Ghi giao dịch", onClick: () => openTxSheet() },
+      };
+    }
+
+    if (pathname === "/guide") {
+      return {
+        mood: "happy",
+        title: "Cẩm nang FiGo",
+        message: "Chọn từng mục hướng dẫn hoặc bấm nút thao tác để thực hành ngay nhé.",
+        action: { label: "Thử ghi giao dịch", onClick: () => openTxSheet() },
       };
     }
 
@@ -376,13 +393,13 @@ export function MobileSquirrelTrigger() {
           type="button"
           aria-label="Sóc FiGo trợ giúp"
           className={cn(
-            "tactile relative flex size-9 items-center justify-center rounded-xl border bg-card transition-colors",
+            "tactile relative flex size-7 shrink-0 items-center justify-center rounded-xl border bg-card transition-colors sm:size-9",
             hasWarning
               ? "border-amber-500/45 bg-amber-50/70 dark:bg-amber-950/30"
-              : "border-border hover:border-primary/40",
+              : "border-emerald-500/20 hover:border-primary/40",
           )}
         >
-          <SquirrelMascot mood={activeDisplay.mood} size={28} />
+          <SquirrelMascot mood={activeDisplay.mood} size={24} className="sm:scale-110" />
           {(hasWarning || hasEvent) && (
             <span
               className={cn(

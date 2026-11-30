@@ -152,7 +152,7 @@ function GoalsPage() {
         title="Mục tiêu tiết kiệm"
         subtitle="Phân bổ kế hoạch tích luỹ theo lộ trình định kỳ"
         action={
-          <Button onClick={() => show()}>
+          <Button variant="luxury" onClick={() => show()}>
             <SolarIcon icon={addBold} className="size-4" /> Tạo mục tiêu
           </Button>
         }
@@ -170,12 +170,20 @@ function GoalsPage() {
                 transition={{ delay: idx * 0.04, duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 <Panel className="relative h-full overflow-hidden">
-                  <div className="relative h-36 overflow-hidden rounded-xl border border-border bg-muted/50">
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent"
+                  />
+                  <div className="relative h-36 overflow-hidden rounded-xl border border-emerald-500/15 bg-muted/50">
                     {goal.image ? (
                       <img src={goal.image} alt={goal.name} className="size-full object-cover" />
                     ) : (
-                      <div className="flex size-full items-center justify-center bg-gradient-to-br from-emerald-50 to-teal-50/70 text-emerald-600/75 dark:from-emerald-950/40 dark:to-teal-950/30 dark:text-emerald-400/70">
-                        <SolarIcon icon={targetBold} className="size-11" />
+                      <div className="relative flex size-full items-center justify-center bg-gradient-to-br from-emerald-500/15 via-teal-400/12 to-amber-400/15 text-emerald-600 dark:from-emerald-950/60 dark:via-teal-950/50 dark:to-amber-950/30 dark:text-emerald-300">
+                        <span
+                          aria-hidden
+                          className="pointer-events-none absolute -right-6 -top-6 size-24 rounded-full bg-amber-300/25 blur-xl"
+                        />
+                        <SolarIcon icon={targetBold} className="relative size-11" />
                       </div>
                     )}
                     <div className="absolute right-1.5 top-1.5 flex rounded-lg border border-white/15 bg-black/55 backdrop-blur-sm [&_button]:text-white">
@@ -212,13 +220,13 @@ function GoalsPage() {
                   <p className="mt-1 text-sm text-muted-foreground tabular-nums">
                     {formatVnd(goal.saved)} / {formatVnd(goal.target)}
                   </p>
-                  <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
                     <motion.div
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: st.pct / 100 }}
                       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                       style={{ transformOrigin: "left" }}
-                      className="h-full w-full rounded-full bg-primary"
+                      className="h-full w-full rounded-full bg-gradient-to-r from-emerald-400 via-primary to-teal-400"
                     />
                   </div>
                   <div className="mt-2 flex justify-between text-xs tabular-nums">
@@ -243,7 +251,7 @@ function GoalsPage() {
                   </div>
                   <Button
                     className="mt-4 w-full"
-                    variant={st.done ? "outline" : "default"}
+                    variant={st.done ? "outline" : "luxury"}
                     disabled={st.done}
                     onClick={() => {
                       setDepositing(goal);

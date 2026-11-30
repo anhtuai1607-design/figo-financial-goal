@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { Panel } from "@/components/finance/Common";
 import { Button } from "@/components/ui/button";
+import { sliceColor, sliceGlow, TREND_COLORS } from "@/lib/chart-colors";
 import { formatVnd } from "@/lib/format";
 import {
   type PeriodMode,
@@ -37,8 +38,6 @@ const MODES: { key: PeriodMode; label: string }[] = [
   { key: "month", label: "Tháng" },
   { key: "year", label: "Năm" },
 ];
-const sliceColor = (hue: number | null) =>
-  hue === null ? "oklch(0.65 0.01 260)" : `oklch(0.58 0.13 ${hue})`;
 const tickMoney = (v: number) =>
   v >= 1_000_000
     ? `${Math.round((v / 1_000_000) * 10) / 10}tr`
@@ -97,6 +96,7 @@ export function PeriodCharts({ txs, bills }: { txs: Transaction[]; bills: Bill[]
   const [mode, setMode] = useState<PeriodMode>("month");
   const [anchor, setAnchor] = useState(new Date());
   const [kind, setKind] = useState<"expense" | "income">("expense");
+  const [activeSlice, setActiveSlice] = useState<string | null>(null);
 
   const { start, end } = boundsOf(mode, anchor);
   const rows = trendGrouped(txs, bills, mode, anchor);
@@ -239,9 +239,18 @@ export function PeriodCharts({ txs, bills }: { txs: Transaction[]; bills: Bill[]
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
-        <Panel>
-          <h2 className="text-base font-semibold">Xu hướng thu – chi</h2>
-          <div className="mt-3 grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-muted/35 text-center">
+        <Panel className="overflow-hidden">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">Xu hướng thu – chi</h2>
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              {periodLabel(mode, anchor)}
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-3 divide-x divide-border/80 rounded-xl border border-emerald-500/15 bg-gradient-to-r from-emerald-500/[0.06] via-muted/40 to-rose-500/[0.06] text-center">
             <div className="p-2.5">
               <p className="text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground">
                 Thu
@@ -314,23 +323,23 @@ export function PeriodCharts({ txs, bills }: { txs: Transaction[]; bills: Bill[]
                   type="monotone"
                   dataKey="income"
                   name="Thu"
-                  stroke="var(--chart-1)"
-                  strokeWidth={2.25}
-                  dot={dotOf("var(--chart-1)")}
+                  stroke={TREND_COLORS.income}
+                  strokeWidth={2.5}
+                  dot={dotOf(TREND_COLORS.income)}
                   activeDot={{ r: 6, strokeWidth: 0 }}
                 >
-                  <LabelList dataKey="income" content={labelOf("income", "var(--chart-1)")} />
+                  <LabelList dataKey="income" content={labelOf("income", TREND_COLORS.income)} />
                 </Line>
                 <Line
                   type="monotone"
                   dataKey="expense"
                   name="Chi"
-                  stroke="var(--chart-2)"
-                  strokeWidth={2.25}
-                  dot={dotOf("var(--chart-2)")}
+                  stroke={TREND_COLORS.expense}
+                  strokeWidth={2.5}
+                  dot={dotOf(TREND_COLORS.expense)}
                   activeDot={{ r: 6, strokeWidth: 0 }}
                 >
-                  <LabelList dataKey="expense" content={labelOf("expense", "var(--chart-2)")} />
+                  <LabelList dataKey="expense" content={labelOf("expense", TREND_COLORS.expense)} />
                 </Line>
               </ComposedChart>
             </ResponsiveContainer>
@@ -346,18 +355,21 @@ export function PeriodCharts({ txs, bills }: { txs: Transaction[]; bills: Bill[]
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full" style={{ background: "var(--chart-1)" }} />
+              <span className="size-2.5 rounded-full" style={{ background: TREND_COLORS.income }} />
               Thu
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full" style={{ background: "var(--chart-2)" }} />
+              <span
+                className="size-2.5 rounded-full"
+                style={{ background: TREND_COLORS.expense }}
+              />
               Chi
             </span>
             {hasFuture && (
               <span className="flex items-center gap-1.5">
                 <span
                   className="size-2.5 rounded-full border-2 bg-card"
-                  style={{ borderColor: "var(--chart-2)" }}
+                  style={{ borderColor: TREND_COLORS.expense }}
                 />
                 Chi dự kiến
               </span>
@@ -365,7 +377,11 @@ export function PeriodCharts({ txs, bills }: { txs: Transaction[]; bills: Bill[]
           </div>
         </Panel>
 
-        <Panel>
+        <Panel className="overflow-hidden">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/65 to-transparent"
+          />
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold">
@@ -403,15 +419,28 @@ export function PeriodCharts({ txs, bills }: { txs: Transaction[]; bills: Bill[]
                       dataKey="amount"
                       nameKey="name"
                       innerRadius={60}
-                      outerRadius={82}
-                      paddingAngle={bd.rows.length > 1 ? 2.5 : 0}
-                      cornerRadius={4}
+                      outerRadius={84}
+                      paddingAngle={bd.rows.length > 1 ? 3 : 0}
+                      cornerRadius={6}
                       startAngle={90}
                       endAngle={-270}
                       stroke="none"
+                      onMouseEnter={(_, index) => setActiveSlice(bd.rows[index]?.id ?? null)}
+                      onMouseLeave={() => setActiveSlice(null)}
                     >
                       {bd.rows.map((r) => (
-                        <Cell key={r.id} fill={sliceColor(r.hue)} />
+                        <Cell
+                          key={r.id}
+                          fill={sliceColor(r.hue)}
+                          opacity={activeSlice && activeSlice !== r.id ? 0.45 : 1}
+                          style={{
+                            filter:
+                              activeSlice === r.id
+                                ? `drop-shadow(0 0 8px ${sliceGlow(r.hue)})`
+                                : undefined,
+                            transition: "opacity 160ms ease, filter 160ms ease",
+                          }}
+                        />
                       ))}
                     </Pie>
                     <Tooltip formatter={(v) => formatVnd(Number(v))} contentStyle={tip} />
@@ -421,35 +450,54 @@ export function PeriodCharts({ txs, bills }: { txs: Transaction[]; bills: Bill[]
                   <span className="text-[11px] uppercase tracking-[0.05em] text-muted-foreground">
                     Tổng {kind === "expense" ? "chi" : "thu"}
                   </span>
-                  <span className="text-base font-semibold tabular-nums">
+                  <span className="text-base font-bold tabular-nums text-foreground">
                     {formatVnd(bd.total)}
                   </span>
                 </div>
               </div>
-              <div className="mt-3 space-y-2.5">
-                {bd.rows.map((r) => (
-                  <div key={r.id} className="space-y-1">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span
-                        className="size-2 shrink-0 rounded-full"
-                        style={{ background: sliceColor(r.hue) }}
-                      />
-                      <span className="flex-1 truncate font-medium">{r.name}</span>
-                      <span className="tabular-nums text-muted-foreground">
-                        {formatVnd(r.amount)}
-                      </span>
-                      <strong className="w-10 text-right font-semibold tabular-nums">
-                        {r.pct}%
-                      </strong>
+              <div className="mt-3 space-y-2">
+                {bd.rows.map((r) => {
+                  const color = sliceColor(r.hue);
+                  const glow = sliceGlow(r.hue);
+                  const highlighted = activeSlice === r.id;
+                  return (
+                    <div
+                      key={r.id}
+                      onMouseEnter={() => setActiveSlice(r.id)}
+                      onMouseLeave={() => setActiveSlice(null)}
+                      className={cn(
+                        "space-y-1.5 rounded-xl px-2 py-1.5 transition-colors",
+                        highlighted ? "bg-accent/55" : "hover:bg-muted/50",
+                      )}
+                    >
+                      <div className="flex items-center gap-2 text-xs">
+                        <span
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{ background: color, boxShadow: `0 0 8px ${glow}` }}
+                        />
+                        <span className="flex-1 truncate font-medium text-foreground">
+                          {r.name}
+                        </span>
+                        <span className="tabular-nums text-muted-foreground">
+                          {formatVnd(r.amount)}
+                        </span>
+                        <strong className="w-11 text-right font-semibold tabular-nums text-foreground">
+                          {r.pct}%
+                        </strong>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-muted/90">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${r.pct}%`,
+                            background: color,
+                            boxShadow: highlighted ? `0 0 10px ${glow}` : undefined,
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="h-1 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full"
-                        style={{ width: `${r.pct}%`, background: sliceColor(r.hue) }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </>
           ) : (

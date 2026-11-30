@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
+import { motion } from "motion/react";
 import { format, getDaysInMonth } from "date-fns";
 import { vi } from "date-fns/locale";
 import addBold from "@iconify-icons/solar/add-bold";
@@ -380,14 +381,18 @@ function BillsPage() {
                 </span>
               )}
             </Button>
-            <Button onClick={() => show()}>
+            <Button variant="luxury" onClick={() => show()}>
               <SolarIcon icon={addBold} className="size-4" /> Thêm hóa đơn
             </Button>
           </div>
         }
       />
 
-      <Panel className="mb-4">
+      <Panel className="mb-4 overflow-hidden">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent"
+        />
         <div className="mb-3 flex items-center justify-between">
           <button
             type="button"
@@ -592,19 +597,30 @@ function BillsPage() {
       </Panel>
 
       <div ref={listSectionRef} className="scroll-mt-20">
-        <Panel>
+        <Panel className="overflow-hidden">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/60 to-transparent"
+          />
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
-            <div className="segmented grid grid-cols-2 text-xs font-semibold">
+            <div className="segmented relative grid grid-cols-2 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setListTab("active")}
                 className={cn(
-                  "tactile flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors",
+                  "tactile relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors",
                   listTab === "active"
-                    ? "bg-card text-primary shadow-xs"
+                    ? "text-primary"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
+                {listTab === "active" && (
+                  <motion.span
+                    layoutId="bills-list-tab"
+                    className="absolute inset-0 -z-10 rounded-lg border border-emerald-500/20 bg-card shadow-xs"
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
                 <span>Cần thanh toán</span>
                 <span
                   className={cn(
@@ -619,12 +635,19 @@ function BillsPage() {
                 type="button"
                 onClick={() => setListTab("trash")}
                 className={cn(
-                  "tactile flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors",
+                  "tactile relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors",
                   listTab === "trash"
-                    ? "bg-card text-foreground shadow-xs"
+                    ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
+                {listTab === "trash" && (
+                  <motion.span
+                    layoutId="bills-list-tab"
+                    className="absolute inset-0 -z-10 rounded-lg border border-border bg-card shadow-xs"
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
                 <SolarIcon icon={trashBinTrashLinear} className="size-3.5" />
                 <span>Thùng rác</span>
                 <span

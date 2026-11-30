@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import bellBingBold from "@iconify-icons/solar/bell-bing-bold";
 import bellLinear from "@iconify-icons/solar/bell-linear";
 import billListBold from "@iconify-icons/solar/bill-list-bold";
+import book2Linear from "@iconify-icons/solar/book-2-linear";
 import keyMinimalisticLinear from "@iconify-icons/solar/key-minimalistic-linear";
 import logout2Linear from "@iconify-icons/solar/logout-2-linear";
 import moonBold from "@iconify-icons/solar/moon-bold";
@@ -104,7 +105,7 @@ export function NotificationBell() {
           variant="outline"
           size="icon"
           aria-label="Thông báo"
-          className="relative size-9 rounded-xl border-border bg-card"
+          className="relative size-7 rounded-xl border-emerald-500/20 bg-card hover:border-emerald-500/40 sm:size-9"
         >
           {items.length > 0 ? (
             <SolarIcon
@@ -274,7 +275,7 @@ export function AccountMenu() {
             variant="outline"
             size="icon"
             aria-label="Tài khoản"
-            className="size-9 rounded-lg border-border bg-card font-semibold text-foreground"
+            className="size-7 rounded-xl border-emerald-500/20 bg-card font-semibold text-foreground hover:border-emerald-500/40 sm:size-9"
           >
             {initial}
           </Button>
@@ -315,6 +316,11 @@ export function AccountMenu() {
           <DropdownMenuItem asChild>
             <Link to="/goals">
               <SolarIcon icon={targetLinear} /> Mục tiêu tiết kiệm
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/guide">
+              <SolarIcon icon={book2Linear} /> Hướng dẫn sử dụng
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

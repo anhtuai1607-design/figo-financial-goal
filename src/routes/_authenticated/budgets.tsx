@@ -100,7 +100,7 @@ function BudgetsPage() {
               onChange={(e) => setMonth(e.target.value)}
               className="w-40 tabular-nums"
             />
-            <Button onClick={() => showForm()}>
+            <Button variant="luxury" onClick={() => showForm()}>
               <SolarIcon icon={addBold} /> Thêm hạn mức
             </Button>
           </div>
@@ -125,7 +125,18 @@ function BudgetsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.04, duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
-                <Panel>
+                <Panel className="overflow-hidden">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r",
+                      row.status === "over"
+                        ? "from-transparent via-rose-400/70 to-transparent"
+                        : row.status === "warning"
+                          ? "from-transparent via-amber-400/75 to-transparent"
+                          : "from-transparent via-emerald-400/70 to-transparent",
+                    )}
+                  />
                   <div className="flex items-start gap-3">
                     {row.status === "over" ? (
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-destructive/12 text-destructive">
@@ -208,7 +219,7 @@ function BudgetsPage() {
                           {row.pct}%
                         </p>
                       </div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
                         <motion.div
                           initial={{ scaleX: 0 }}
                           animate={{ scaleX: Math.min(100, row.pct) / 100 }}
@@ -217,10 +228,10 @@ function BudgetsPage() {
                           className={cn(
                             "h-full w-full rounded-full",
                             row.status === "over"
-                              ? "bg-destructive"
+                              ? "bg-gradient-to-r from-rose-500 to-red-500"
                               : row.status === "warning"
-                                ? "bg-amber-600 dark:bg-amber-500"
-                                : "bg-primary",
+                                ? "bg-gradient-to-r from-amber-400 to-orange-500"
+                                : "bg-gradient-to-r from-emerald-400 via-primary to-teal-500",
                           )}
                         />
                       </div>

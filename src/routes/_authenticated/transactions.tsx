@@ -109,30 +109,44 @@ function TransactionsPage() {
         title="Sổ thu chi"
         subtitle={`${filtered.length} giao dịch phù hợp`}
         action={
-          <Button onClick={() => openTx()}>
+          <Button variant="luxury" onClick={() => openTx()}>
             <SolarIcon icon={addBold} /> Ghi giao dịch
           </Button>
         }
       />
 
-      <Panel className="mb-5 space-y-3">
+      <Panel className="mb-5 space-y-3 overflow-hidden">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent"
+        />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="grid w-full grid-cols-4 rounded-lg border border-border bg-muted p-0.5 text-xs font-medium sm:w-auto">
-            {TYPE_TABS.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => setType(tab.value)}
-                className={cn(
-                  "tactile rounded-md px-3 py-1.5 transition-colors",
-                  type === tab.value
-                    ? "bg-card font-semibold text-primary shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="relative grid w-full grid-cols-4 rounded-xl border border-border bg-muted p-0.5 text-xs font-medium sm:w-auto">
+            {TYPE_TABS.map((tab) => {
+              const active = type === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setType(tab.value)}
+                  className={cn(
+                    "tactile relative z-10 rounded-lg px-3 py-1.5 transition-colors",
+                    active
+                      ? "font-semibold text-primary"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="tx-type-tab"
+                      className="absolute inset-0 -z-10 rounded-lg border border-emerald-500/20 bg-card shadow-xs"
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                  )}
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
           <div className="flex gap-2">
             <Button

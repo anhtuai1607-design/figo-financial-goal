@@ -94,11 +94,11 @@
   --border: #dce8e1;
   --input: #d2e2da;
   --ring: #059669;
-  --chart-1: #059669;
-  --chart-2: #f97316;
-  --chart-3: #0284c7;
-  --chart-4: #eab308;
-  --chart-5: #0d9488;
+  --chart-1: #10b981;
+  --chart-2: #fb7185;
+  --chart-3: #38bdf8;
+  --chart-4: #f59e0b;
+  --chart-5: #14b8a6;
   --sidebar: #ffffff;
   --sidebar-foreground: #0f172a;
   --sidebar-primary: #059669;
@@ -109,14 +109,15 @@
   --sidebar-ring: #059669;
   --glass: rgba(255, 255, 255, 0.9);
   --glass-border: #dce8e1;
-  --shadow-glass: 0 2px 6px rgba(15, 23, 42, 0.04), 0 10px 26px -14px rgba(5, 150, 105, 0.12);
+  --shadow-glass: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 28px -14px rgba(5, 150, 105, 0.14);
   --shadow-glow: 0 2px 6px rgba(5, 150, 105, 0.14), 0 12px 24px -12px rgba(5, 150, 105, 0.28);
   --shadow-coral: 0 2px 6px rgba(13, 148, 136, 0.14), 0 10px 22px -12px rgba(13, 148, 136, 0.24);
-  --gradient-primary: linear-gradient(135deg, #059669, #0d9488);
+  --gradient-primary: linear-gradient(135deg, #059669, #10b981);
   --gradient-coral: linear-gradient(135deg, #0d9488, #0284c7);
   --gradient-page:
-    radial-gradient(75% 48% at 96% 0%, rgba(16, 185, 129, 0.095), transparent 62%),
-    radial-gradient(52% 38% at 4% 12%, rgba(217, 119, 6, 0.055), transparent 60%);
+    radial-gradient(78% 50% at 95% 0%, rgba(16, 185, 129, 0.13), transparent 62%),
+    radial-gradient(56% 42% at 4% 12%, rgba(245, 158, 11, 0.075), transparent 60%),
+    radial-gradient(46% 36% at 50% 0%, rgba(20, 184, 166, 0.06), transparent 65%);
 }
 
 .dark {
@@ -149,9 +150,9 @@
   --input: rgba(148, 163, 184, 0.2);
   --ring: #10b981;
   --chart-1: #34d399;
-  --chart-2: #fb923c;
+  --chart-2: #fb7185;
   --chart-3: #38bdf8;
-  --chart-4: #facc15;
+  --chart-4: #fbbf24;
   --chart-5: #2dd4bf;
   --sidebar: #0e1726;
   --sidebar-foreground: #f1f5f9;
@@ -169,8 +170,8 @@
   --gradient-primary: linear-gradient(135deg, #059669, #10b981);
   --gradient-coral: linear-gradient(135deg, #14b8a6, #0284c7);
   --gradient-page:
-    radial-gradient(75% 48% at 96% 0%, rgba(16, 185, 129, 0.11), transparent 62%),
-    radial-gradient(52% 38% at 4% 12%, rgba(245, 158, 11, 0.06), transparent 60%);
+    radial-gradient(78% 50% at 95% 0%, rgba(16, 185, 129, 0.14), transparent 62%),
+    radial-gradient(56% 42% at 4% 12%, rgba(245, 158, 11, 0.08), transparent 60%);
 }
 
 @layer base {
@@ -330,14 +331,22 @@
 }
 
 @utility ios-card {
-  background: var(--card);
+  background: color-mix(in oklab, var(--card) 96%, transparent);
   border: 1px solid var(--border);
   border-radius: 1rem;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 4px 14px -6px rgba(5, 150, 105, 0.08);
   transition:
     transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.2s ease;
+}
+
+.dark .ios-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 22px -10px rgba(0, 0, 0, 0.52);
 }
 
 /* Vibrant Emerald & Champagne-Gold Luxury Hero Card */
@@ -407,13 +416,7 @@
     #000 97.5%,
     transparent 100%
   );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    #000 2.5%,
-    #000 97.5%,
-    transparent 100%
-  );
+  mask-image: linear-gradient(to right, transparent 0%, #000 2.5%, #000 97.5%, transparent 100%);
 }
 
 @utility segmented {

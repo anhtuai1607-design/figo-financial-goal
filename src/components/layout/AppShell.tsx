@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "motion/react";
 import addBold from "@iconify-icons/solar/add-bold";
 import billListBold from "@iconify-icons/solar/bill-list-bold";
 import billListLinear from "@iconify-icons/solar/bill-list-linear";
+import book2Bold from "@iconify-icons/solar/book-2-bold";
+import book2Linear from "@iconify-icons/solar/book-2-linear";
 import fireBold from "@iconify-icons/solar/fire-bold";
 import fireLinear from "@iconify-icons/solar/fire-linear";
 import logout2Linear from "@iconify-icons/solar/logout-2-linear";
@@ -84,8 +86,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh overflow-x-clip lg:flex">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar p-5 lg:flex">
-        <Link to="/" className="tactile group flex items-center gap-3 px-1.5">
+      <aside className="relative sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-emerald-500/15 bg-sidebar p-5 lg:flex">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-emerald-500/[0.06] via-teal-500/[0.02] to-transparent"
+        />
+        <Link to="/" className="tactile relative group flex items-center gap-3 px-1.5">
           <Logo />
           <div>
             <div className="text-base font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
@@ -218,25 +224,89 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile header */}
+        {/* Mobile & iPad header */}
         {/* iPhone 15+: center column stays empty so the Dynamic Island never covers content */}
-        <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/85 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-[0_6px_24px_-14px_rgba(5,150,105,0.16)] backdrop-blur-2xl lg:hidden">
+        <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/85 px-3 pb-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-[0_6px_24px_-14px_rgba(5,150,105,0.16)] backdrop-blur-2xl sm:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] sm:px-4 lg:hidden">
           <div className="flex min-w-0 items-center gap-2">
-            <Logo size={28} />
+            <Logo size={26} />
             <span className="truncate text-base font-bold tracking-tight">FiGo</span>
           </div>
           <div aria-hidden className="h-9" />
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex items-center justify-end gap-1 sm:gap-1.5">
+            <Link
+              to="/guide"
+              aria-label="Hướng dẫn"
+              title="Hướng dẫn sử dụng"
+              className={cn(
+                "tactile flex size-7 shrink-0 items-center justify-center rounded-xl border text-xs font-semibold transition-colors sm:h-9 sm:w-auto sm:gap-1.5 sm:px-2.5",
+                pathname === "/guide"
+                  ? "border-emerald-500/40 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm"
+                  : "border-emerald-500/25 bg-card text-emerald-700 hover:border-emerald-500/45 hover:bg-accent dark:text-emerald-300",
+              )}
+            >
+              <SolarIcon
+                icon={pathname === "/guide" ? book2Bold : book2Linear}
+                className="size-4 shrink-0"
+              />
+              <span className="hidden sm:inline whitespace-nowrap">Hướng dẫn</span>
+            </Link>
             {hydrated && <MobileSquirrelTrigger />}
             <NotificationBell />
             <AccountMenu />
           </div>
         </header>
 
-        <div className="hidden items-center justify-end gap-2.5 px-8 pt-5 lg:flex">
-          <NotificationBell />
-          <AccountMenu />
-        </div>
+        {/* Desktop top menu bar */}
+        <header className="sticky top-0 z-30 hidden h-15 items-center justify-between gap-6 border-b border-emerald-500/15 bg-background/80 px-8 shadow-[0_6px_24px_-18px_rgba(5,150,105,0.2)] backdrop-blur-2xl lg:flex">
+          <nav
+            aria-label="Thanh điều hướng nhanh"
+            className="flex min-w-0 items-center gap-1 text-[13px] font-medium"
+          >
+            {NAV.map((n) => {
+              const active = pathname === n.to;
+              return (
+                <Link
+                  key={`top-${n.to}`}
+                  to={n.to}
+                  className={cn(
+                    "tactile relative rounded-lg px-2.5 py-1.5 whitespace-nowrap shrink-0 transition-colors",
+                    active
+                      ? "font-semibold text-primary"
+                      : "text-muted-foreground hover:bg-accent/55 hover:text-foreground",
+                  )}
+                >
+                  {n.label}
+                  {active && (
+                    <motion.span
+                      layoutId="top-nav-bar"
+                      className="absolute inset-x-2.5 -bottom-[11px] h-[2px] rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <Link
+              to="/guide"
+              className={cn(
+                "tactile luxury-sheen inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition-all",
+                pathname === "/guide"
+                  ? "border-amber-200/50 bg-gradient-to-r from-emerald-600 via-primary to-teal-600 text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.5)]"
+                  : "border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/8 to-amber-500/10 text-emerald-700 hover:border-emerald-500/50 hover:from-emerald-500/16 hover:to-amber-500/16 dark:text-emerald-300",
+              )}
+            >
+              <SolarIcon
+                icon={pathname === "/guide" ? book2Bold : book2Linear}
+                className="size-4 shrink-0"
+              />
+              <span>Hướng dẫn</span>
+            </Link>
+            <NotificationBell />
+            <AccountMenu />
+          </div>
+        </header>
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-4 pt-3 safe-bottom lg:px-8 lg:pb-12 lg:pt-2">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

@@ -28,8 +28,12 @@ export function PageHeader({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="mb-6 grid min-w-0 gap-3 border-b border-border/70 pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+      className="relative mb-6 grid min-w-0 gap-3 border-b border-emerald-500/15 pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-px left-0 h-[1.5px] w-28 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400"
+      />
       <div className="min-w-0">
         <h1 className="break-words text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-[1.85rem] [text-wrap:balance]">
           {title}
@@ -45,7 +49,7 @@ export function Panel({ children, className }: { children: ReactNode; className?
   return (
     <section
       className={cn(
-        "min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_4px_16px_-6px_rgba(15,23,42,0.05)] transition-[border-color,box-shadow] duration-200 hover:border-primary/25 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_28px_-12px_rgba(5,150,105,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_6px_18px_-8px_rgba(0,0,0,0.45)] sm:p-6",
+        "relative min-w-0 rounded-2xl border border-emerald-950/10 bg-card/95 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_22px_-10px_rgba(5,150,105,0.1)] transition-[border-color,box-shadow] duration-200 hover:border-emerald-500/30 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_14px_32px_-14px_rgba(5,150,105,0.18)] dark:border-emerald-400/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_-10px_rgba(0,0,0,0.52)] dark:hover:border-emerald-400/30 sm:p-6",
         className,
       )}
     >
@@ -180,7 +184,7 @@ export function EmptyState({
       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       className="flex min-h-48 flex-col items-center justify-center px-4 py-8 text-center"
     >
-      <div className="mb-3 flex size-16 items-center justify-center rounded-2xl border border-primary/15 bg-accent/60">
+      <div className="mb-3 flex size-16 items-center justify-center rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/12 via-teal-400/10 to-amber-400/12 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.28)]">
         <SquirrelMascot mood="encourage" size={52} />
       </div>
       <p className="text-sm font-semibold text-foreground">{title}</p>

@@ -107,7 +107,11 @@ function SettingsPage() {
       <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
         <div className="space-y-5">
           <EmailReminderCard />
-          <Panel>
+          <Panel className="overflow-hidden">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent"
+            />
             <div className="mb-4 flex items-center justify-between border-b border-border/70 pb-3">
               <div>
                 <h2 className="text-base font-semibold">Tài khoản tiền</h2>
@@ -115,7 +119,7 @@ function SettingsPage() {
                   Số dư được tính từ số dư đầu kỳ và các giao dịch
                 </p>
               </div>
-              <Button size="sm" onClick={() => show()}>
+              <Button size="sm" variant="luxury" onClick={() => show()}>
                 <SolarIcon icon={addBold} className="size-4" /> Thêm
               </Button>
             </div>
@@ -195,6 +199,7 @@ function SettingsPage() {
                 onChange={(e) => setDisplayName(e.target.value)}
               />
               <Button
+                variant="luxury"
                 onClick={() => {
                   setName(displayName.trim() || "bạn");
                   toast.success("Đã lưu tên hiển thị.");

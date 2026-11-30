@@ -270,7 +270,7 @@ function AssistantPage() {
                 </span>
               )}
             </Button>
-            <Button size="sm" onClick={startNewChat}>
+            <Button variant="luxury" size="sm" onClick={startNewChat}>
               <SolarIcon icon={addBold} className="size-4" />
               Phiên mới
             </Button>
@@ -345,9 +345,13 @@ function AssistantPage() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22 }}
-            className="ios-card p-6 text-center"
+            className="ios-card relative overflow-hidden border-emerald-500/20 p-6 text-center"
           >
-            <div className="mx-auto flex size-16 items-center justify-center rounded-xl border border-border bg-muted/45">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent"
+            />
+            <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/15 via-teal-400/12 to-amber-400/15 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.3)]">
               <SquirrelMascot mood="thinking" size={52} />
             </div>
             <p className="mt-3 text-base font-semibold">Phân tích sổ thu chi cá nhân</p>
@@ -360,7 +364,7 @@ function AssistantPage() {
                   key={q}
                   type="button"
                   onClick={() => send(q)}
-                  className="tactile rounded-xl border border-border bg-muted/45 px-3.5 py-2.5 text-left text-sm font-medium transition-colors hover:border-primary/40 hover:bg-accent/55"
+                  className="tactile luxury-sheen rounded-xl border border-emerald-500/15 bg-muted/45 px-3.5 py-2.5 text-left text-sm font-medium transition-all hover:border-primary/45 hover:bg-accent/65 hover:shadow-xs"
                 >
                   {q}
                 </button>
@@ -379,7 +383,7 @@ function AssistantPage() {
             <div
               className={
                 m.role === "user"
-                  ? "max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-xs"
+                  ? "max-w-[85%] rounded-2xl rounded-br-sm border border-amber-200/35 bg-gradient-to-r from-emerald-600 via-primary to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.48)]"
                   : "ios-card max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-bl-sm px-4 py-3 text-sm leading-relaxed tabular-nums"
               }
             >
