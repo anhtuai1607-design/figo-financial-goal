@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type PointerEvent, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import { AlertCircle, Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/layout/AppShell";
 import { useFiGo } from "@/lib/store";
+import { LuxuryFeatureReel } from "@/components/auth/LuxuryFeatureReel";
 import { SquirrelBanner, SquirrelScene, type SquirrelMood } from "@/components/auth/SquirrelScene";
 
 export const Route = createFileRoute("/auth")({
@@ -325,68 +327,91 @@ function AuthPage() {
   const googleCls = mode === "up" ? "hidden lg:flex" : "flex";
 
   return (
-    <div className="flex h-dvh flex-col gap-2 overflow-y-auto p-3 pb-0 pt-[max(0.75rem,env(safe-area-inset-top))] lg:grid lg:h-auto lg:min-h-dvh lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:overflow-visible lg:p-4">
+    <div className="relative flex min-h-dvh flex-col gap-3 overflow-x-clip overflow-y-auto bg-[radial-gradient(70%_45%_at_92%_4%,rgba(16,185,129,0.13),transparent_62%),radial-gradient(50%_38%_at_6%_94%,rgba(217,119,6,0.085),transparent_60%)] p-3 pb-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-5 lg:grid lg:h-auto lg:min-h-dvh lg:grid-cols-[1.16fr_0.94fr] lg:gap-8 lg:overflow-visible lg:p-4">
+      {/* Subtle GPU Ambient Luxury Orbs */}
+      <span
+        aria-hidden
+        className="animate-aurora pointer-events-none fixed -right-24 -top-24 size-80 rounded-full bg-emerald-400/15 blur-3xl lg:size-[28rem]"
+      />
+      <span
+        aria-hidden
+        className="animate-aurora pointer-events-none fixed -bottom-24 -left-20 size-72 rounded-full bg-amber-300/12 blur-3xl"
+        style={{ animationDelay: "-5s" }}
+      />
+
+      {/* Unified Emerald-Champagne Luxury Showcase (Desktop full-height + Mobile/iPad seamless card with embedded Netflix reel) */}
       <div
         onPointerMove={onMove}
         onPointerLeave={() => setPointer({ x: 0, y: 0 })}
-        className={`relative h-[min(16rem,32dvh)] min-h-[9.5rem] shrink overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-700 via-teal-700 to-emerald-900 shadow-lg lg:block lg:h-auto lg:min-h-[calc(100dvh-2rem)] lg:shrink-0 ${kbOpen ? "hidden" : "block"}`}
+        className={`relative shrink-0 overflow-hidden rounded-3xl border border-emerald-400/40 bg-gradient-to-br from-emerald-800 via-teal-800 to-emerald-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_22px_50px_-18px_rgba(4,120,87,0.6)] lg:block lg:h-auto lg:min-h-[calc(100dvh-2rem)] ${kbOpen ? "hidden" : "block"}`}
       >
-        <div className="absolute inset-0 lg:hidden">
-          <SquirrelBanner mood={mood} px={pointer.x} py={pointer.y} />
+        {/* Specular Champagne Top Rim */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-10 top-0 z-20 h-px bg-gradient-to-r from-transparent via-amber-200/80 to-transparent"
+        />
+
+        {/* Mobile & iPad unified showcase: Squirrel top stage + embedded glass Netflix reel */}
+        <div className="flex flex-col lg:hidden">
+          <div className="relative h-[8.5rem] overflow-hidden sm:h-[11rem]">
+            <SquirrelBanner mood={mood} px={pointer.x} py={pointer.y} />
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex w-[62%] flex-col justify-center bg-gradient-to-r from-emerald-950/92 via-emerald-950/60 to-transparent pl-4 pr-2 text-white sm:pl-6">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-200">
+                Sổ tài chính thông minh
+              </p>
+              <h2 className="mt-1 text-[1.15rem] font-bold leading-[1.18] tracking-tight sm:text-2xl">
+                Mọi khoản thu chi,
+                <br />
+                rõ ràng trong tầm tay
+              </h2>
+            </div>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-emerald-950/90 to-transparent"
+            />
+          </div>
+          <div className="relative border-t border-white/12 bg-gradient-to-b from-emerald-950/85 to-emerald-950/95 px-2.5 py-2.5 sm:px-4 sm:py-3">
+            <LuxuryFeatureReel compact />
+          </div>
         </div>
+
+        {/* Desktop full-height showcase */}
         <div className="absolute inset-0 hidden lg:block">
           <SquirrelScene mood={mood} px={pointer.x} py={pointer.y} />
         </div>
-        {/* iPhone: chữ tiêu đề bên trái banner */}
-        <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-center bg-gradient-to-r from-emerald-950/85 via-emerald-950/50 to-transparent pl-5 pr-1 text-white lg:hidden">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-200">
-            Sổ tài chính thông minh
-          </p>
-          <h2 className="mt-1 text-[1.2rem] font-bold leading-[1.15] tracking-tight">
-            Mọi khoản thu chi,
-            <br />
-            rõ ràng trong
-            <br />
-            tầm tay
-          </h2>
-        </div>
-        <span className="absolute left-0 top-0 hidden rounded-br-xl border-b border-r border-white/15 bg-emerald-950/45 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/95 backdrop-blur lg:block">
-          QUẢN LÝ TÀI CHÍNH
+        <span className="pointer-events-none absolute left-0 top-0 hidden rounded-br-2xl border-b border-r border-white/20 bg-emerald-950/50 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-100/95 backdrop-blur-md lg:block">
+          QUẢN LÝ TÀI CHÍNH CÁ NHÂN
         </span>
-        <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-emerald-950/90 via-emerald-950/65 to-transparent px-8 pb-7 pt-16 text-white lg:block">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-200">
-            Dành cho sinh viên & người đi làm
-          </p>
-          <h2 className="mt-1 text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
-            Mọi khoản thu chi,
-            <br />
-            rõ ràng trong tầm tay
-          </h2>
-          <p className="mt-2 max-w-md text-sm text-white/80">
-            Ghi thu chi, kiểm soát ngân sách, lịch hóa đơn và mục tiêu tiết kiệm gọn gàng mỗi ngày.
-          </p>
-          <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur">
-            <Logo size={42} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">FiGo: Finance & Goal</p>
-              <p className="truncate text-xs text-white/75">Sổ thu chi, ngân sách, mục tiêu</p>
-            </div>
-            <span className="rounded-lg border border-white/20 bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-              Miễn phí
-            </span>
+        <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-emerald-950/96 via-emerald-950/82 to-transparent px-7 pb-6 pt-20 text-white lg:block">
+          <div className="mb-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-200/95">
+              Dành cho sinh viên & người đi làm
+            </p>
+            <h2 className="mt-1 text-3xl font-bold leading-tight tracking-tight xl:text-[2.2rem]">
+              Mọi khoản thu chi, rõ ràng trong tầm tay
+            </h2>
+            <p className="mt-1.5 max-w-lg text-sm text-emerald-50/85">
+              Ghi thu chi, kiểm soát ngân sách, lịch hóa đơn và mục tiêu tiết kiệm mượt mà trên mọi
+              thiết bị.
+            </p>
           </div>
+          <LuxuryFeatureReel className="-mx-2 px-2 py-1" />
         </div>
       </div>
 
-      <div className="flex flex-auto items-center py-3 lg:max-h-[calc(100dvh-2rem)] lg:flex-none lg:items-stretch lg:overflow-y-auto lg:px-6 lg:py-2">
-        <div className="w-full max-w-sm px-1 lg:m-auto lg:px-0">
+      <div className="relative flex flex-auto items-center py-0.5 lg:max-h-[calc(100dvh-2rem)] lg:flex-none lg:items-stretch lg:overflow-y-auto lg:px-6 lg:py-2">
+        <div className="relative mx-auto w-full max-w-[26rem] rounded-3xl border border-emerald-500/20 bg-card/92 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_24px_56px_-22px_rgba(5,150,105,0.24),0_8px_24px_-12px_rgba(217,119,6,0.12)] backdrop-blur-2xl dark:border-emerald-400/20 dark:bg-card/88 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_56px_-20px_rgba(0,0,0,0.68)] sm:p-6 lg:m-auto lg:p-7">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/65 to-transparent"
+          />
           <div className="flex items-center gap-3 lg:hidden">
             <Logo size={38} />
             <div className="min-w-0">
-              <h1 className="text-xl font-bold leading-tight tracking-tight">
+              <h1 className="text-lg font-bold leading-tight tracking-tight sm:text-xl">
                 {mode === "in" ? "Chào mừng trở lại" : "Tạo tài khoản"}
               </h1>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground sm:text-[13px]">
                 {mode === "in"
                   ? "Đăng nhập để tiếp tục quản lý tài chính"
                   : "Chỉ mất chưa đến một phút"}
@@ -404,7 +429,7 @@ function AuthPage() {
                 : "Chỉ mất chưa đến một phút"}
             </p>
           </div>
-          <div className="mt-3 grid grid-cols-2 rounded-lg border border-border bg-muted p-1 text-sm font-medium lg:mt-5">
+          <div className="mt-3 grid grid-cols-2 rounded-xl border border-border bg-muted/80 p-1 text-sm font-medium lg:mt-5">
             {(["in", "up"] as const).map((m) => (
               <button
                 key={m}
@@ -414,9 +439,20 @@ function AuthPage() {
                   setTouched({});
                   clear();
                 }}
-                className={`tactile rounded-lg py-1.5 transition-colors lg:py-1.5 ${mode === m ? "bg-card font-semibold text-primary shadow-xs" : "text-muted-foreground"}`}
+                className={`tactile relative rounded-lg py-1.5 transition-colors duration-200 ${
+                  mode === m
+                    ? "font-semibold text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
               >
-                {m === "in" ? "Đăng nhập" : "Đăng ký"}
+                {mode === m && (
+                  <motion.span
+                    layoutId="auth-mode-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-lg bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_10px_-2px_rgba(5,150,105,0.22)] dark:shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{m === "in" ? "Đăng nhập" : "Đăng ký"}</span>
               </button>
             ))}
           </div>
@@ -424,7 +460,7 @@ function AuthPage() {
             type="button"
             onClick={google}
             disabled={gLoading}
-            className={`${googleCls} tactile mt-3 h-10 w-full items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm font-medium transition hover:border-primary/35 hover:bg-accent/45 disabled:opacity-60 lg:mt-5 lg:h-11`}
+            className={`${googleCls} tactile luxury-sheen mt-3 h-10 w-full items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_3px_10px_-4px_rgba(15,23,42,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-accent/45 hover:shadow-[0_10px_24px_-8px_rgba(5,150,105,0.26)] disabled:opacity-60 lg:mt-4 lg:h-11`}
           >
             {gLoading ? (
               <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />
@@ -564,8 +600,9 @@ function AuthPage() {
             )}
             <Button
               type="submit"
+              variant="luxury"
               disabled={loading}
-              className="h-11 w-full rounded-lg text-sm font-semibold"
+              className="h-11 w-full rounded-xl text-sm font-semibold"
             >
               {loading && <Loader2 className="size-4 animate-spin" />}
               {mode === "in" ? "Đăng nhập" : "Tạo tài khoản"}

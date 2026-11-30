@@ -1,6 +1,15 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { Account, Bill, Budget, ChatSession, CustomCategory, Goal, Transaction } from "./types";
+import { createSafeStorage } from "./safe-storage";
+import type {
+  Account,
+  Bill,
+  Budget,
+  ChatSession,
+  CustomCategory,
+  Goal,
+  Transaction,
+} from "./types";
 import { applyCustomCategories } from "./categories";
 import { uid, toVnd } from "./format";
 import { accountBalance } from "./finance";
@@ -38,6 +47,9 @@ interface FiGoState {
 
   addBill: (b: Omit<Bill, "id" | "paidMonths">) => void;
   updateBill: (id: string, b: Partial<Bill>) => void;
+  trashBill: (id: string) => void;
+  restoreBill: (id: string) => void;
+  emptyBillTrash: (ids: string[]) => void;
   removeBill: (id: string) => void;
   toggleBillPaid: (id: string, month: string, createTx: boolean) => boolean;
 
@@ -53,7 +65,16 @@ interface FiGoState {
 
 export const WALLET_ID = "figo_wallet";
 
-const empty = { accounts: [], transactions: [], budgets: [], bills: [], goals: [], assistantSessions: [], customCategories: [], hiddenCategories: [] };
+const empty = {
+  accounts: [],
+  transactions: [],
+  budgets: [],
+  bills: [],
+  goals: [],
+  assistantSessions: [],
+  customCategories: [],
+  hiddenCategories: [],
+};
 
 export const useFiGo = create<FiGoState>()(
   persist(
@@ -77,14 +98,30 @@ export const useFiGo = create<FiGoState>()(
       setPin: (pinHash) => set({ pinHash }),
       ensureWallet: () => {
         if (!get().accounts.some((a) => a.id === WALLET_ID))
-          set((s) => ({ accounts: [{ id: WALLET_ID, name: "Ví FiGo", type: "ewallet", initialBalance: 0, color: "2" }, ...s.accounts] }));
+          set((s) => ({
+            accounts: [
+              { id: WALLET_ID, name: "Ví FiGo", type: "ewallet", initialBalance: 0, color: "2" },
+              ...s.accounts,
+            ],
+          }));
         return WALLET_ID;
       },
       payBill: (id, month, accountId) => {
         const bill = get().bills.find((b) => b.id === id);
         if (!bill || bill.paidMonths.includes(month)) return;
-        set((s) => ({ bills: s.bills.map((x) => (x.id === id ? { ...x, paidMonths: [...x.paidMonths, month] } : x)) }));
-        get().addTransaction({ type: "expense", amount: bill.amount, categoryId: bill.categoryId, accountId, date: new Date().toISOString(), note: `Thanh toán hoá đơn: ${bill.name}` });
+        set((s) => ({
+          bills: s.bills.map((x) =>
+            x.id === id ? { ...x, paidMonths: [...x.paidMonths, month] } : x,
+          ),
+        }));
+        get().addTransaction({
+          type: "expense",
+          amount: bill.amount,
+          categoryId: bill.categoryId,
+          accountId,
+          date: new Date().toISOString(),
+          note: `Thanh toán hoá đơn: ${bill.name}`,
+        });
       },
       setHydrated: () => set({ hydrated: true }),
       setUserName: (userName) => set({ userName }),
@@ -99,8 +136,15 @@ export const useFiGo = create<FiGoState>()(
         })),
 
       addTransaction: (t) => {
-        const tx: Transaction = { ...t, amount: toVnd(t.amount), id: uid(), createdAt: new Date().toISOString() };
-        set((s) => ({ transactions: [tx, ...s.transactions].sort((a, b) => b.date.localeCompare(a.date)) }));
+        const tx: Transaction = {
+          ...t,
+          amount: toVnd(t.amount),
+          id: uid(),
+          createdAt: new Date().toISOString(),
+        };
+        set((s) => ({
+          transactions: [tx, ...s.transactions].sort((a, b) => b.date.localeCompare(a.date)),
+        }));
         return tx;
       },
       updateTransaction: (id, t) =>
@@ -116,22 +160,59 @@ export const useFiGo = create<FiGoState>()(
           return {
             transactions: s.transactions.filter((x) => x.id !== id),
             // Xoá khoản chi của hoá đơn thì hoá đơn kỳ đó cũng trở lại "chưa trả".
-            bills: billId ? s.bills.map((b) => (b.id === billId ? { ...b, paidMonths: b.paidMonths.filter((m) => m !== billMonth) } : b)) : s.bills,
+            bills: billId
+              ? s.bills.map((b) =>
+                  b.id === billId
+                    ? { ...b, paidMonths: b.paidMonths.filter((m) => m !== billMonth) }
+                    : b,
+                )
+              : s.bills,
             // Xoá khoản nạp quỹ thì trừ lại số tiền đã tích luỹ trong mục tiêu để hai bên luôn khớp nhau.
-            goals: tx?.goalId ? s.goals.map((g) => (g.id === tx.goalId ? { ...g, saved: Math.max(0, toVnd(g.saved - tx.amount)) } : g)) : s.goals,
+            goals: tx?.goalId
+              ? s.goals.map((g) =>
+                  g.id === tx.goalId ? { ...g, saved: Math.max(0, toVnd(g.saved - tx.amount)) } : g,
+                )
+              : s.goals,
           };
         }),
 
       upsertBudget: (b) =>
         set((s) => {
-          const existing = s.budgets.find((x) => x.id === b.id || (x.categoryId === b.categoryId && x.month === b.month));
-          if (existing) return { budgets: s.budgets.map((x) => (x.id === existing.id ? { ...x, ...b, id: existing.id } : x)) };
+          const existing = s.budgets.find(
+            (x) => x.id === b.id || (x.categoryId === b.categoryId && x.month === b.month),
+          );
+          if (existing)
+            return {
+              budgets: s.budgets.map((x) =>
+                x.id === existing.id ? { ...x, ...b, id: existing.id } : x,
+              ),
+            };
           return { budgets: [...s.budgets, { ...b, id: uid() }] };
         }),
       removeBudget: (id) => set((s) => ({ budgets: s.budgets.filter((x) => x.id !== id) })),
 
       addBill: (b) => set((s) => ({ bills: [...s.bills, { ...b, id: uid(), paidMonths: [] }] })),
-      updateBill: (id, b) => set((s) => ({ bills: s.bills.map((x) => (x.id === id ? { ...x, ...b } : x)) })),
+      updateBill: (id, b) =>
+        set((s) => ({ bills: s.bills.map((x) => (x.id === id ? { ...x, ...b } : x)) })),
+      trashBill: (id) =>
+        set((s) => ({
+          bills: s.bills.map((x) =>
+            x.id === id ? { ...x, trashedAt: new Date().toISOString() } : x,
+          ),
+        })),
+      restoreBill: (id) =>
+        set((s) => ({
+          bills: s.bills.map((x) => {
+            if (x.id !== id) return x;
+            const { trashedAt: _removed, ...rest } = x;
+            return rest;
+          }),
+        })),
+      emptyBillTrash: (ids) =>
+        set((s) => {
+          const drop = new Set(ids);
+          return { bills: s.bills.filter((x) => !drop.has(x.id)) };
+        }),
       removeBill: (id) => set((s) => ({ bills: s.bills.filter((x) => x.id !== id) })),
       toggleBillPaid: (id, month, createTx) => {
         const bill = get().bills.find((b) => b.id === id);
@@ -145,14 +226,28 @@ export const useFiGo = create<FiGoState>()(
             let list = s.transactions.filter((t) => t.billKey !== key);
             if (list.length === s.transactions.length) {
               // Giao dịch cũ (tạo trước khi có mã liên kết): gỡ khoản khớp gần nhất.
-              const last = [...s.transactions].reverse().find((t) => t.note === note && t.accountId === bill.accountId && t.amount === bill.amount);
+              const last = [...s.transactions]
+                .reverse()
+                .find(
+                  (t) =>
+                    t.note === note && t.accountId === bill.accountId && t.amount === bill.amount,
+                );
               if (last) list = s.transactions.filter((t) => t.id !== last.id);
             }
-            return { transactions: list, bills: s.bills.map((x) => (x.id === id ? { ...x, paidMonths: x.paidMonths.filter((m) => m !== month) } : x)) };
+            return {
+              transactions: list,
+              bills: s.bills.map((x) =>
+                x.id === id ? { ...x, paidMonths: x.paidMonths.filter((m) => m !== month) } : x,
+              ),
+            };
           });
           return false;
         }
-        set((s) => ({ bills: s.bills.map((x) => (x.id === id ? { ...x, paidMonths: [...x.paidMonths, month] } : x)) }));
+        set((s) => ({
+          bills: s.bills.map((x) =>
+            x.id === id ? { ...x, paidMonths: [...x.paidMonths, month] } : x,
+          ),
+        }));
         if (createTx) {
           get().addTransaction({
             type: "expense",
@@ -167,8 +262,12 @@ export const useFiGo = create<FiGoState>()(
         return true;
       },
 
-      addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, saved: 0, id: uid(), createdAt: new Date().toISOString() }] })),
-      updateGoal: (id, g) => set((s) => ({ goals: s.goals.map((x) => (x.id === id ? { ...x, ...g } : x)) })),
+      addGoal: (g) =>
+        set((s) => ({
+          goals: [...s.goals, { ...g, saved: 0, id: uid(), createdAt: new Date().toISOString() }],
+        })),
+      updateGoal: (id, g) =>
+        set((s) => ({ goals: s.goals.map((x) => (x.id === id ? { ...x, ...g } : x)) })),
       removeGoal: (id) => set((s) => ({ goals: s.goals.filter((x) => x.id !== id) })),
       depositGoal: (id, amount, accountId) => {
         const goal = get().goals.find((g) => g.id === id);
@@ -176,10 +275,16 @@ export const useFiGo = create<FiGoState>()(
         const acc = get().accounts.find((a) => a.id === accountId);
         if (!acc) return "Vui lòng chọn tài khoản để nạp tiền.";
         const remaining = Math.max(0, goal.target - goal.saved);
-        if (amount > remaining) return remaining === 0 ? "Mục tiêu này đã đủ tiền." : `Mục tiêu chỉ còn cần ${remaining.toLocaleString("vi-VN")} đ.`;
+        if (amount > remaining)
+          return remaining === 0
+            ? "Mục tiêu này đã đủ tiền."
+            : `Mục tiêu chỉ còn cần ${remaining.toLocaleString("vi-VN")} đ.`;
         const balance = accountBalance(acc, get().transactions);
-        if (amount > balance) return `Số dư ${acc.name} không đủ (còn ${balance.toLocaleString("vi-VN")} đ).`;
-        set((s) => ({ goals: s.goals.map((x) => (x.id === id ? { ...x, saved: toVnd(x.saved + amount) } : x)) }));
+        if (amount > balance)
+          return `Số dư ${acc.name} không đủ (còn ${balance.toLocaleString("vi-VN")} đ).`;
+        set((s) => ({
+          goals: s.goals.map((x) => (x.id === id ? { ...x, saved: toVnd(x.saved + amount) } : x)),
+        }));
         get().addTransaction({
           type: "expense",
           amount,
@@ -196,7 +301,7 @@ export const useFiGo = create<FiGoState>()(
     }),
     {
       name: "figo-v1",
-      storage: createJSONStorage(() => sessionStorage),
+      storage: createJSONStorage(() => createSafeStorage()),
       skipHydration: true,
       partialize: (s) => ({
         userName: s.userName,

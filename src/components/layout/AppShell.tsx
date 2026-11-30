@@ -2,20 +2,27 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
-import {
-  LayoutDashboard,
-  ArrowLeftRight,
-  PiggyBank,
-  CalendarClock,
-  Target,
-  Plus,
-  Settings,
-  Moon,
-  Sun,
-  LogOut,
-  Sparkles,
-  Flame,
-} from "lucide-react";
+import addBold from "@iconify-icons/solar/add-bold";
+import billListBold from "@iconify-icons/solar/bill-list-bold";
+import billListLinear from "@iconify-icons/solar/bill-list-linear";
+import fireBold from "@iconify-icons/solar/fire-bold";
+import fireLinear from "@iconify-icons/solar/fire-linear";
+import logout2Linear from "@iconify-icons/solar/logout-2-linear";
+import moonBold from "@iconify-icons/solar/moon-bold";
+import roundTransferHorizontalBold from "@iconify-icons/solar/round-transfer-horizontal-bold";
+import roundTransferHorizontalLinear from "@iconify-icons/solar/round-transfer-horizontal-linear";
+import settingsBold from "@iconify-icons/solar/settings-bold";
+import settingsLinear from "@iconify-icons/solar/settings-linear";
+import starsMinimalisticBold from "@iconify-icons/solar/stars-minimalistic-bold";
+import starsMinimalisticLinear from "@iconify-icons/solar/stars-minimalistic-linear";
+import sun2Bold from "@iconify-icons/solar/sun-2-bold";
+import targetBold from "@iconify-icons/solar/target-bold";
+import targetLinear from "@iconify-icons/solar/target-linear";
+import walletMoneyBold from "@iconify-icons/solar/wallet-money-bold";
+import walletMoneyLinear from "@iconify-icons/solar/wallet-money-linear";
+import widget5Bold from "@iconify-icons/solar/widget-5-bold";
+import widget5Linear from "@iconify-icons/solar/widget-5-linear";
+import { SolarIcon, type SolarIconData } from "@/components/ui/solar-icon";
 import { supabase } from "@/integrations/supabase/client";
 import { computeLoggingStreak } from "@/lib/finance";
 import { useFiGo } from "@/lib/store";
@@ -34,12 +41,22 @@ import { Button } from "@/components/ui/button";
 import { AccountMenu, NotificationBell } from "./TopBar";
 
 const NAV = [
-  { to: "/", label: "Tổng quan", icon: LayoutDashboard },
-  { to: "/transactions", label: "Sổ thu chi", icon: ArrowLeftRight },
-  { to: "/budgets", label: "Ngân sách", icon: PiggyBank },
-  { to: "/bills", label: "Hóa đơn", icon: CalendarClock },
-  { to: "/goals", label: "Mục tiêu", icon: Target },
-  { to: "/assistant", label: "Trợ lý AI", icon: Sparkles },
+  { to: "/", label: "Tổng quan", icon: widget5Linear, activeIcon: widget5Bold },
+  {
+    to: "/transactions",
+    label: "Sổ thu chi",
+    icon: roundTransferHorizontalLinear,
+    activeIcon: roundTransferHorizontalBold,
+  },
+  { to: "/budgets", label: "Ngân sách", icon: walletMoneyLinear, activeIcon: walletMoneyBold },
+  { to: "/bills", label: "Hóa đơn", icon: billListLinear, activeIcon: billListBold },
+  { to: "/goals", label: "Mục tiêu", icon: targetLinear, activeIcon: targetBold },
+  {
+    to: "/assistant",
+    label: "Trợ lý AI",
+    icon: starsMinimalisticLinear,
+    activeIcon: starsMinimalisticBold,
+  },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -81,16 +98,26 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
 
         {/* Real daily logging streak readout */}
-        <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-border bg-muted/50 px-3 py-2.5">
+        <div
+          className={cn(
+            "mt-4 flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 transition-all",
+            streak > 0 && loggedToday
+              ? "border-amber-400/35 bg-gradient-to-br from-amber-500/10 via-card to-emerald-500/5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_18px_-10px_rgba(217,119,6,0.28)]"
+              : "border-border bg-muted/50",
+          )}
+        >
           <span
             className={cn(
-              "flex size-8 shrink-0 items-center justify-center rounded-xl border",
+              "flex size-8 shrink-0 items-center justify-center rounded-xl",
               streak > 0 && loggedToday
-                ? "border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                : "border-border bg-card text-muted-foreground",
+                ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm shadow-amber-500/30"
+                : "bg-card text-muted-foreground",
             )}
           >
-            <Flame className="size-4" strokeWidth={1.75} />
+            <SolarIcon
+              icon={streak > 0 && loggedToday ? fireBold : fireLinear}
+              className="size-4"
+            />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold tabular-nums text-foreground">
@@ -119,11 +146,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {active && (
                   <motion.span
                     layoutId="nav-active"
-                    className="absolute inset-0 rounded-xl bg-primary"
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-emerald-600 via-primary to-teal-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-6px_rgba(5,150,105,0.5)]"
                     transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   />
                 )}
-                <n.icon className="relative z-10 size-[17px] shrink-0" strokeWidth={1.75} />
+                <SolarIcon
+                  icon={active ? n.activeIcon : n.icon}
+                  className="relative z-10 size-[19px] shrink-0"
+                />
                 <span className="relative z-10">{n.label}</span>
               </Link>
             );
@@ -140,11 +170,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             {pathname === "/settings" && (
               <motion.span
                 layoutId="nav-active"
-                className="absolute inset-0 rounded-xl bg-primary"
+                className="absolute inset-0 rounded-xl bg-gradient-to-r from-emerald-600 via-primary to-teal-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-6px_rgba(5,150,105,0.5)]"
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               />
             )}
-            <Settings className="relative z-10 size-[17px] shrink-0" strokeWidth={1.75} />
+            <SolarIcon
+              icon={pathname === "/settings" ? settingsBold : settingsLinear}
+              className="relative z-10 size-[19px] shrink-0"
+            />
             <span className="relative z-10">Tài khoản & Cài đặt</span>
           </Link>
         </nav>
@@ -153,10 +186,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         {hydrated && <SidebarSquirrelWidget />}
 
         <Button
+          variant="luxury"
           onClick={() => openTxSheet()}
           className="mt-3 h-10 rounded-xl text-sm font-semibold"
         >
-          <Plus className="size-4" strokeWidth={2} /> Ghi giao dịch
+          <SolarIcon icon={addBold} className="size-4" /> Ghi giao dịch
         </Button>
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           <Button
@@ -166,9 +200,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="h-9 rounded-xl text-xs text-muted-foreground hover:text-foreground"
           >
             {theme === "dark" ? (
-              <Sun className="size-3.5" strokeWidth={1.75} />
+              <SolarIcon icon={sun2Bold} className="size-4 text-amber-400" />
             ) : (
-              <Moon className="size-3.5" strokeWidth={1.75} />
+              <SolarIcon icon={moonBold} className="size-4" />
             )}
             {theme === "dark" ? "Sáng" : "Tối"}
           </Button>
@@ -178,7 +212,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={signOut}
             className="h-9 rounded-xl text-xs text-muted-foreground hover:border-destructive/35 hover:bg-destructive/10 hover:text-destructive"
           >
-            <LogOut className="size-3.5" strokeWidth={1.75} /> Thoát
+            <SolarIcon icon={logout2Linear} className="size-4" /> Thoát
           </Button>
         </div>
       </aside>
@@ -186,7 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile header */}
         {/* iPhone 15+: center column stays empty so the Dynamic Island never covers content */}
-        <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] items-center border-b border-border bg-background/90 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-xl lg:hidden">
+        <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/85 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-[0_6px_24px_-14px_rgba(5,150,105,0.16)] backdrop-blur-2xl lg:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <Logo size={28} />
             <span className="truncate text-base font-bold tracking-tight">FiGo</span>
@@ -217,20 +251,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile bottom nav */}
+      {/* Mobile & iPad bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden">
-        <div className="relative mx-auto grid max-w-lg grid-cols-5 items-center rounded-2xl border border-border bg-card/95 px-1 py-1.5 shadow-[0_8px_28px_-12px_rgba(15,23,42,0.18)] backdrop-blur-xl">
+        <div className="relative mx-auto grid max-w-lg grid-cols-5 items-center rounded-2xl border border-emerald-500/20 bg-card/90 px-1 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_14px_38px_-14px_rgba(5,150,105,0.28)] backdrop-blur-2xl dark:border-emerald-400/20 dark:bg-card/88 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_-14px_rgba(0,0,0,0.7)]">
           {NAV.slice(0, 2).map((n) => (
             <NavItem key={n.to} {...n} active={pathname === n.to} />
           ))}
           <motion.button
             type="button"
-            whileTap={{ scale: 0.92 }}
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.9 }}
             onClick={() => openTxSheet()}
             aria-label="Thêm giao dịch"
-            className="mx-auto flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_4px_12px_-2px_rgba(5,150,105,0.45)]"
+            className="luxury-sheen mx-auto flex size-11 items-center justify-center rounded-xl border border-amber-200/40 bg-gradient-to-br from-emerald-500 via-primary to-teal-600 text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_6px_18px_-4px_rgba(5,150,105,0.55),0_0_0_3px_rgba(16,185,129,0.14)]"
           >
-            <Plus className="size-5" strokeWidth={2} />
+            <SolarIcon icon={addBold} className="size-5" />
           </motion.button>
           {[NAV[3], NAV[5]].map((n) => (
             <NavItem key={n.to} {...n} active={pathname === n.to} />
@@ -249,12 +284,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 function NavItem({
   to,
   label,
-  icon: Icon,
+  icon,
+  activeIcon,
   active,
 }: {
   to: string;
   label: string;
-  icon: typeof LayoutDashboard;
+  icon: SolarIconData;
+  activeIcon: SolarIconData;
   active: boolean;
 }) {
   return (
@@ -273,7 +310,7 @@ function NavItem({
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         />
       )}
-      <Icon className="relative z-10 size-[18px]" strokeWidth={1.75} />
+      <SolarIcon icon={active ? activeIcon : icon} className="relative z-10 size-[20px]" />
       <span className="relative z-10">{label}</span>
     </Link>
   );

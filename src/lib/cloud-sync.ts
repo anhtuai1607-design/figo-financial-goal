@@ -3,11 +3,34 @@ import { supabase } from "@/integrations/supabase/client";
 import { useFiGo } from "./store";
 import type { ChatSession } from "./types";
 
-type Snapshot = Pick<ReturnType<typeof useFiGo.getState>, "userName" | "accounts" | "transactions" | "budgets" | "bills" | "goals" | "pinHash" | "assistantSessions" | "customCategories" | "hiddenCategories">;
+type Snapshot = Pick<
+  ReturnType<typeof useFiGo.getState>,
+  | "userName"
+  | "accounts"
+  | "transactions"
+  | "budgets"
+  | "bills"
+  | "goals"
+  | "pinHash"
+  | "assistantSessions"
+  | "customCategories"
+  | "hiddenCategories"
+>;
 
 function snapshot(): Snapshot {
   const s = useFiGo.getState();
-  return { userName: s.userName, accounts: s.accounts, transactions: s.transactions, budgets: s.budgets, bills: s.bills, goals: s.goals, pinHash: s.pinHash, assistantSessions: s.assistantSessions, customCategories: s.customCategories, hiddenCategories: s.hiddenCategories };
+  return {
+    userName: s.userName,
+    accounts: s.accounts,
+    transactions: s.transactions,
+    budgets: s.budgets,
+    bills: s.bills,
+    goals: s.goals,
+    pinHash: s.pinHash,
+    assistantSessions: s.assistantSessions,
+    customCategories: s.customCategories,
+    hiddenCategories: s.hiddenCategories,
+  };
 }
 
 const time = (s: string) => new Date(s).getTime();
@@ -68,7 +91,11 @@ export function useCloudSync(userId: string) {
 
     /** Tải bản đầy đủ từ cloud và áp vào màn hình. */
     const pull = async () => {
-      const { data: row, error: e } = await supabase.from("user_data").select("data, updated_at").eq("user_id", userId).maybeSingle();
+      const { data: row, error: e } = await supabase
+        .from("user_data")
+        .select("data, updated_at")
+        .eq("user_id", userId)
+        .maybeSingle();
       if (cancelled || e || !row) return;
       if (timerPending || saving || dirty) return; // người dùng vừa sửa trong lúc tải -> bỏ qua, để lưu trước
       const saved = row.data as Partial<Snapshot> | undefined;
@@ -83,7 +110,11 @@ export function useCloudSync(userId: string) {
       saving = true;
       try {
         // Trước khi ghi, kiểm tra xem thiết bị khác đã lưu bản mới hơn chưa.
-        const { data: cur } = await supabase.from("user_data").select("data, updated_at").eq("user_id", userId).maybeSingle();
+        const { data: cur } = await supabase
+          .from("user_data")
+          .select("data, updated_at")
+          .eq("user_id", userId)
+          .maybeSingle();
         if (cancelled) return;
         if (cur && remoteStamp && time(cur.updated_at) !== time(remoteStamp)) {
           const remote = cur.data as Partial<Snapshot> | undefined;
@@ -93,14 +124,21 @@ export function useCloudSync(userId: string) {
               {
                 userName: remote.userName || local.userName,
                 accounts: mergeById(remote.accounts, local.accounts),
-                transactions: mergeById(remote.transactions, local.transactions).sort((a, b) => b.date.localeCompare(a.date)),
+                transactions: mergeById(remote.transactions, local.transactions).sort((a, b) =>
+                  b.date.localeCompare(a.date),
+                ),
                 budgets: mergeById(remote.budgets, local.budgets),
                 bills: mergeById(remote.bills, local.bills),
                 goals: mergeById(remote.goals, local.goals),
                 pinHash: remote.pinHash ?? local.pinHash,
-              assistantSessions: mergeSessions(remote.assistantSessions, local.assistantSessions),
-              customCategories: mergeById(remote.customCategories, local.customCategories),
-              hiddenCategories: [...new Set([...(remote.hiddenCategories ?? []), ...(local.hiddenCategories ?? [])])],
+                assistantSessions: mergeSessions(remote.assistantSessions, local.assistantSessions),
+                customCategories: mergeById(remote.customCategories, local.customCategories),
+                hiddenCategories: [
+                  ...new Set([
+                    ...(remote.hiddenCategories ?? []),
+                    ...(local.hiddenCategories ?? []),
+                  ]),
+                ],
               },
               local.userName,
             );
@@ -108,7 +146,9 @@ export function useCloudSync(userId: string) {
         }
         const snap = snapshot();
         const stamp = new Date().toISOString();
-        const { error: e } = await supabase.from("user_data").upsert({ user_id: userId, data: snap as never, updated_at: stamp });
+        const { error: e } = await supabase
+          .from("user_data")
+          .upsert({ user_id: userId, data: snap as never, updated_at: stamp });
         if (e) {
           console.error("Sync failed", e.message);
           return; // dirty vẫn = true -> lần kiểm tra sau sẽ thử lưu lại
@@ -130,8 +170,15 @@ export function useCloudSync(userId: string) {
       if (timerPending || saving) return;
       ticking = true;
       try {
-        if (dirty) { await save(); return; }
-        const { data, error: e } = await supabase.from("user_data").select("updated_at").eq("user_id", userId).maybeSingle();
+        if (dirty) {
+          await save();
+          return;
+        }
+        const { data, error: e } = await supabase
+          .from("user_data")
+          .select("updated_at")
+          .eq("user_id", userId)
+          .maybeSingle();
         if (cancelled || e || !data) return;
         if (remoteStamp && time(data.updated_at) === time(remoteStamp)) return;
         await pull();
@@ -139,7 +186,25 @@ export function useCloudSync(userId: string) {
         ticking = false;
       }
     };
-    const kick = () => { void tick(); };
+    const kick = () => {
+      void tick();
+    };
+    const flushOnHide = () => {
+      if (cancelled) return;
+      if (document.visibilityState === "hidden" && dirty) {
+        clearTimeout(timer);
+        timerPending = false;
+        if (!saving) void save();
+      } else if (document.visibilityState === "visible") {
+        void tick();
+      }
+    };
+    const flushOnPageHide = () => {
+      if (cancelled || !dirty) return;
+      clearTimeout(timer);
+      timerPending = false;
+      if (!saving) void save();
+    };
 
     (async () => {
       const [{ data: row, error: e1 }, { data: profile }] = await Promise.all([
@@ -147,7 +212,10 @@ export function useCloudSync(userId: string) {
         supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
       ]);
       if (cancelled) return;
-      if (e1) { setError("Không tải được dữ liệu. Vui lòng thử lại."); return; }
+      if (e1) {
+        setError("Không tải được dữ liệu. Vui lòng thử lại.");
+        return;
+      }
 
       const displayName = profile?.display_name ?? "";
       const saved = row?.data as Partial<Snapshot> | undefined;
@@ -158,7 +226,9 @@ export function useCloudSync(userId: string) {
         // Tài khoản mới: bắt đầu từ 0 đ, người dùng tự nhập dữ liệu thật.
         useFiGo.setState({ userName: displayName });
         const stamp = new Date().toISOString();
-        await supabase.from("user_data").upsert({ user_id: userId, data: snapshot() as never, updated_at: stamp });
+        await supabase
+          .from("user_data")
+          .upsert({ user_id: userId, data: snapshot() as never, updated_at: stamp });
         remoteStamp = stamp;
       }
       lastName = useFiGo.getState().userName;
@@ -176,7 +246,8 @@ export function useCloudSync(userId: string) {
         }, 700);
       });
 
-      document.addEventListener("visibilitychange", kick);
+      document.addEventListener("visibilitychange", flushOnHide);
+      window.addEventListener("pagehide", flushOnPageHide);
       window.addEventListener("focus", kick);
       window.addEventListener("online", kick);
       poll = setInterval(kick, CHECK_EVERY_MS);
@@ -187,7 +258,8 @@ export function useCloudSync(userId: string) {
       unsub?.();
       clearTimeout(timer);
       if (poll) clearInterval(poll);
-      document.removeEventListener("visibilitychange", kick);
+      document.removeEventListener("visibilitychange", flushOnHide);
+      window.removeEventListener("pagehide", flushOnPageHide);
       window.removeEventListener("focus", kick);
       window.removeEventListener("online", kick);
     };

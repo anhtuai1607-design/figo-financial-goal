@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { Moon, Pencil, Plus, Sun, Trash2, Wallet } from "lucide-react";
+import addBold from "@iconify-icons/solar/add-bold";
+import moonBold from "@iconify-icons/solar/moon-bold";
+import penLinear from "@iconify-icons/solar/pen-linear";
+import sun2Bold from "@iconify-icons/solar/sun-2-bold";
+import trashBinTrashLinear from "@iconify-icons/solar/trash-bin-trash-linear";
+import wallet2Bold from "@iconify-icons/solar/wallet-2-bold";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -110,7 +116,7 @@ function SettingsPage() {
                 </p>
               </div>
               <Button size="sm" onClick={() => show()}>
-                <Plus /> Thêm
+                <SolarIcon icon={addBold} className="size-4" /> Thêm
               </Button>
             </div>
             <div className="divide-y divide-border/70">
@@ -119,10 +125,10 @@ function SettingsPage() {
                 return (
                   <div key={a.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-1">
                     <span
-                      className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/15 text-white"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-[13px] text-white shadow-xs"
                       style={{ background: brandOf(a.name, a.type).bg }}
                     >
-                      <Wallet className="size-[18px]" strokeWidth={1.5} />
+                      <SolarIcon icon={wallet2Bold} className="size-5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{a.name}</p>
@@ -145,7 +151,7 @@ function SettingsPage() {
                       onClick={() => show(a)}
                       aria-label="Sửa tài khoản"
                     >
-                      <Pencil />
+                      <SolarIcon icon={penLinear} className="size-4" />
                     </Button>
                     <Button
                       size="icon"
@@ -159,7 +165,7 @@ function SettingsPage() {
                       }}
                       aria-label="Xoá tài khoản"
                     >
-                      <Trash2 />
+                      <SolarIcon icon={trashBinTrashLinear} className="size-4" />
                     </Button>
                   </div>
                 );
@@ -208,13 +214,13 @@ function SettingsPage() {
                 variant={theme === "light" ? "default" : "outline"}
                 onClick={() => setTheme("light")}
               >
-                <Sun /> Sáng
+                <SolarIcon icon={sun2Bold} className="size-4" /> Sáng
               </Button>
               <Button
                 variant={theme === "dark" ? "default" : "outline"}
                 onClick={() => setTheme("dark")}
               >
-                <Moon /> Tối
+                <SolarIcon icon={moonBold} className="size-4" /> Tối
               </Button>
             </div>
           </Panel>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Mail } from "lucide-react";
+import letterBold from "@iconify-icons/solar/letter-bold";
 import { toast } from "sonner";
 import { Panel } from "@/components/finance/Common";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -49,8 +50,8 @@ export function EmailReminderCard() {
   return (
     <Panel>
       <div className="flex items-center gap-3.5">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-primary">
-          <Mail className="size-[18px]" strokeWidth={1.5} />
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400">
+          <SolarIcon icon={letterBold} className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold">Nhắc hóa đơn qua email</h2>

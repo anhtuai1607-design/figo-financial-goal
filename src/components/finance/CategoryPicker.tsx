@@ -1,12 +1,19 @@
 import { useMemo, useState } from "react";
-import { Check, Pencil, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
+import addBold from "@iconify-icons/solar/add-bold";
+import penLinear from "@iconify-icons/solar/pen-linear";
+import starsMinimalisticBold from "@iconify-icons/solar/stars-minimalistic-bold";
+import trashBinTrashLinear from "@iconify-icons/solar/trash-bin-trash-linear";
+import unreadLinear from "@iconify-icons/solar/unread-linear";
+import wallet2Bold from "@iconify-icons/solar/wallet-2-bold";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SolarIcon, type SolarIconData } from "@/components/ui/solar-icon";
 import {
   CATEGORIES,
   categoriesByType,
+  categoryToneClass,
   getCategory,
   HUE_OPTIONS,
   ICON_OPTIONS,
@@ -94,7 +101,8 @@ export function CategoryPicker({
   const tile = (
     id: string,
     label: string,
-    Icon: (typeof CATEGORIES)[number]["icon"],
+    icon: SolarIconData,
+    hue: number | null,
     onClick: () => void,
     selected: boolean,
     badge?: boolean,
@@ -112,26 +120,28 @@ export function CategoryPicker({
     >
       <span
         className={cn(
-          "flex size-9 items-center justify-center rounded-lg border transition-colors",
+          "flex size-10 items-center justify-center rounded-[13px] transition-colors",
           selected
-            ? "border-primary/25 bg-primary text-primary-foreground"
-            : "border-border bg-muted/60 text-foreground",
+            ? "bg-primary text-primary-foreground"
+            : hue !== null
+              ? categoryToneClass(hue)
+              : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
         )}
       >
-        <Icon className="size-[18px]" strokeWidth={1.5} />
+        <SolarIcon icon={icon} className="size-[21px]" />
       </span>
       <span className="line-clamp-2 min-h-[1.6em] text-[11px] font-medium leading-tight">
         {label}
       </span>
       {selected && (
         <span className="absolute right-1.5 top-1.5 flex size-3.5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Check className="size-2.5" strokeWidth={2.5} />
+          <SolarIcon icon={unreadLinear} className="size-2.5" />
         </span>
       )}
       {badge && (
-        <Pencil
+        <SolarIcon
+          icon={penLinear}
           className="absolute right-1.5 top-1.5 size-3 text-muted-foreground"
-          strokeWidth={1.5}
         />
       )}
     </button>
@@ -164,7 +174,7 @@ export function CategoryPicker({
           />
           <div className="grid grid-cols-5 gap-2">
             {PICKER_ICONS.map((key) => {
-              const Icon = ICON_OPTIONS[key] ?? Sparkles;
+              const icon = ICON_OPTIONS[key] ?? starsMinimalisticBold;
               const on = editor.icon === key;
               return (
                 <button
@@ -173,13 +183,13 @@ export function CategoryPicker({
                   onClick={() => setEditor({ ...editor, icon: key })}
                   aria-label={key}
                   className={cn(
-                    "tactile flex h-10 items-center justify-center rounded-lg border bg-card transition-colors",
+                    "tactile flex h-10 items-center justify-center rounded-xl transition-colors",
                     on
-                      ? "border-primary text-primary ring-1 ring-primary"
-                      : "border-border text-muted-foreground hover:border-primary/35",
+                      ? "bg-primary text-primary-foreground ring-2 ring-primary/30"
+                      : cn("hover:opacity-90", categoryToneClass(editor.hue)),
                   )}
                 >
-                  <Icon className="size-[18px]" strokeWidth={1.5} />
+                  <SolarIcon icon={icon} className="size-5" />
                 </button>
               );
             })}
@@ -195,7 +205,7 @@ export function CategoryPicker({
                 onClick={del}
                 className="h-9 text-destructive"
               >
-                <Trash2 className="size-4" strokeWidth={1.5} /> Xoá
+                <SolarIcon icon={trashBinTrashLinear} className="size-4" /> Xoá
               </Button>
             )}
             <Button type="button" variant="ghost" onClick={() => setEditor(null)} className="h-9">
@@ -210,7 +220,8 @@ export function CategoryPicker({
               tile(
                 allOption.id,
                 allOption.label,
-                Wallet,
+                wallet2Bold,
+                null,
                 () => onChange(allOption.id),
                 !manage && value === allOption.id,
               )}
@@ -219,6 +230,7 @@ export function CategoryPicker({
                 c.id,
                 c.name,
                 c.icon,
+                c.hue,
                 () => {
                   if (manage) {
                     const existingIcon =
@@ -240,13 +252,13 @@ export function CategoryPicker({
                 setEditor({
                   name: "",
                   icon: "bag",
-                  hue: HUE_OPTIONS[custom.length % HUE_OPTIONS.length] ?? 160,
+                  hue: HUE_OPTIONS[custom.length % HUE_OPTIONS.length] ?? 155,
                 })
               }
               className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border p-2 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
             >
-              <span className="flex size-9 items-center justify-center rounded-lg bg-muted">
-                <Plus className="size-[18px]" strokeWidth={1.5} />
+              <span className="flex size-10 items-center justify-center rounded-[13px] bg-muted">
+                <SolarIcon icon={addBold} className="size-5" />
               </span>
               <span className="text-[11px] font-medium">Thêm mới</span>
             </button>

@@ -1,16 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import {
-  CalendarDays,
-  CheckCircle2,
-  Coins,
-  ImagePlus,
-  Pencil,
-  Plus,
-  Target,
-  Trash2,
-} from "lucide-react";
+import addBold from "@iconify-icons/solar/add-bold";
+import calendarLinear from "@iconify-icons/solar/calendar-linear";
+import checkCircleBold from "@iconify-icons/solar/check-circle-bold";
+import galleryBold from "@iconify-icons/solar/gallery-bold";
+import penLinear from "@iconify-icons/solar/pen-linear";
+import targetBold from "@iconify-icons/solar/target-bold";
+import trashBinTrashLinear from "@iconify-icons/solar/trash-bin-trash-linear";
+import wadOfMoneyBold from "@iconify-icons/solar/wad-of-money-bold";
+import { SolarIcon } from "@/components/ui/solar-icon";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +35,7 @@ import { formatDate, formatVnd, formatVndInput, parseVndInput } from "@/lib/form
 import { useFiGo } from "@/lib/store";
 import { useUI } from "@/lib/ui-store";
 import { compressImage } from "@/lib/image";
+import { validateImageFile } from "@/lib/image-utils";
 import type { Goal } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/goals")({
@@ -69,6 +70,7 @@ function GoalsPage() {
   const [target, setTarget] = useState("");
   const [deadline, setDeadline] = useState("");
   const [image, setImage] = useState<string | undefined>();
+  const [imgBusy, setImgBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [depositing, setDepositing] = useState<Goal | null>(null);
@@ -151,7 +153,7 @@ function GoalsPage() {
         subtitle="Phân bổ kế hoạch tích luỹ theo lộ trình định kỳ"
         action={
           <Button onClick={() => show()}>
-            <Plus /> Tạo mục tiêu
+            <SolarIcon icon={addBold} className="size-4" /> Tạo mục tiêu
           </Button>
         }
       />
@@ -172,8 +174,8 @@ function GoalsPage() {
                     {goal.image ? (
                       <img src={goal.image} alt={goal.name} className="size-full object-cover" />
                     ) : (
-                      <div className="flex size-full items-center justify-center text-muted-foreground">
-                        <Target className="size-8 opacity-45" strokeWidth={1.5} />
+                      <div className="flex size-full items-center justify-center bg-gradient-to-br from-emerald-50 to-teal-50/70 text-emerald-600/75 dark:from-emerald-950/40 dark:to-teal-950/30 dark:text-emerald-400/70">
+                        <SolarIcon icon={targetBold} className="size-11" />
                       </div>
                     )}
                     <div className="absolute right-1.5 top-1.5 flex rounded-lg border border-white/15 bg-black/55 backdrop-blur-sm [&_button]:text-white">
@@ -184,7 +186,7 @@ function GoalsPage() {
                         onClick={() => show(goal)}
                         aria-label="Sửa mục tiêu"
                       >
-                        <Pencil />
+                        <SolarIcon icon={penLinear} className="size-4" />
                       </Button>
                       <Button
                         size="icon"
@@ -202,7 +204,7 @@ function GoalsPage() {
                         }}
                         aria-label="Xoá mục tiêu"
                       >
-                        <Trash2 />
+                        <SolarIcon icon={trashBinTrashLinear} className="size-4" />
                       </Button>
                     </div>
                   </div>
@@ -225,14 +227,17 @@ function GoalsPage() {
                   </div>
                   <div className="mt-4 rounded-xl border border-border bg-muted/35 p-3 text-xs text-muted-foreground">
                     <div className="flex items-center gap-2 tabular-nums">
-                      <CalendarDays className="size-3.5 shrink-0" strokeWidth={1.5} /> Hạn{" "}
+                      <SolarIcon icon={calendarLinear} className="size-3.5 shrink-0" /> Hạn{" "}
                       {formatDate(goal.deadline)} ·{" "}
                       {st.daysLeft >= 0 ? `${st.daysLeft} ngày nữa` : `quá ${-st.daysLeft} ngày`}
                     </div>
                     {!st.done && (
                       <div className="mt-2 flex items-center gap-2 tabular-nums">
-                        <Coins className="size-3.5 shrink-0" strokeWidth={1.5} /> Gợi ý góp{" "}
-                        {formatVnd(st.perMonth)}/tháng
+                        <SolarIcon
+                          icon={wadOfMoneyBold}
+                          className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                        />{" "}
+                        Gợi ý góp {formatVnd(st.perMonth)}/tháng
                       </div>
                     )}
                   </div>
@@ -248,11 +253,11 @@ function GoalsPage() {
                   >
                     {st.done ? (
                       <>
-                        <CheckCircle2 /> Đã hoàn thành
+                        <SolarIcon icon={checkCircleBold} className="size-4" /> Đã hoàn thành
                       </>
                     ) : (
                       <>
-                        <Plus /> Nạp tiền vào quỹ
+                        <SolarIcon icon={addBold} className="size-4" /> Nạp tiền vào quỹ
                       </>
                     )}
                   </Button>
@@ -268,7 +273,7 @@ function GoalsPage() {
             text="Khởi tạo quỹ dự phòng hoặc mục tiêu tài sản đầu tiên."
             action={
               <Button onClick={() => show()}>
-                <Plus /> Tạo mục tiêu
+                <SolarIcon icon={addBold} className="size-4" /> Tạo mục tiêu
               </Button>
             }
           />
@@ -320,14 +325,22 @@ function GoalsPage() {
                   const f = e.target.files?.[0];
                   e.target.value = "";
                   if (!f) return;
-                  if (!f.type.startsWith("image/")) {
-                    toast.error("Vui lòng chọn tệp ảnh.");
+                  const check = validateImageFile({
+                    name: f.name || "",
+                    type: f.type || "",
+                    size: f.size,
+                  });
+                  if (!check.ok) {
+                    toast.error(check.reason);
                     return;
                   }
+                  setImgBusy(true);
                   try {
-                    setImage(await compressImage(f));
-                  } catch {
-                    toast.error("Không thể xử lý ảnh này.");
+                    setImage(await compressImage(f, { maxDimension: 960, quality: 0.75 }));
+                  } catch (err) {
+                    toast.error((err as Error)?.message || "Không thể xử lý ảnh này.");
+                  } finally {
+                    setImgBusy(false);
                   }
                 }}
               />
@@ -342,21 +355,26 @@ function GoalsPage() {
                     onClick={() => setImage(undefined)}
                     aria-label="Xoá ảnh"
                   >
-                    <Trash2 />
+                    <SolarIcon icon={trashBinTrashLinear} className="size-4" />
                   </Button>
                 </div>
               ) : (
                 <button
                   type="button"
+                  disabled={imgBusy}
                   onClick={() => fileRef.current?.click()}
-                  className="mt-2 flex h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-xs text-muted-foreground hover:border-primary/40"
+                  className="mt-2 flex h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-xs text-muted-foreground transition-colors hover:border-primary/40 disabled:opacity-60"
                 >
-                  <ImagePlus className="size-5" strokeWidth={1.5} />
-                  Tải ảnh mục tiêu
+                  {imgBusy ? (
+                    <Loader2 className="size-6 animate-spin text-primary" />
+                  ) : (
+                    <SolarIcon icon={galleryBold} className="size-6 text-primary/70" />
+                  )}
+                  {imgBusy ? "Đang tối ưu ảnh mục tiêu…" : "Tải ảnh mục tiêu"}
                 </button>
               )}
             </div>
-            <Button type="submit" className="w-full">
+            <Button type="submit" disabled={imgBusy} className="w-full">
               Lưu mục tiêu
             </Button>
           </form>

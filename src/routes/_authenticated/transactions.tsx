@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { Download, FileSpreadsheet, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import addBold from "@iconify-icons/solar/add-bold";
+import closeLinear from "@iconify-icons/solar/close-linear";
+import documentTextLinear from "@iconify-icons/solar/document-text-linear";
+import exportLinear from "@iconify-icons/solar/export-linear";
+import magnifierLinear from "@iconify-icons/solar/magnifier-linear";
+import penLinear from "@iconify-icons/solar/pen-linear";
+import trashBinTrashLinear from "@iconify-icons/solar/trash-bin-trash-linear";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { TransactionDetail } from "@/components/transactions/TransactionDetail";
 import type { Transaction } from "@/lib/types";
 import { toast } from "sonner";
@@ -103,7 +110,7 @@ function TransactionsPage() {
         subtitle={`${filtered.length} giao dịch phù hợp`}
         action={
           <Button onClick={() => openTx()}>
-            <Plus /> Ghi giao dịch
+            <SolarIcon icon={addBold} /> Ghi giao dịch
           </Button>
         }
       />
@@ -137,7 +144,7 @@ function TransactionsPage() {
               }}
               title="Xuất Excel"
             >
-              <FileSpreadsheet /> Excel
+              <SolarIcon icon={exportLinear} /> Excel
             </Button>
             <Button
               variant="outline"
@@ -148,16 +155,16 @@ function TransactionsPage() {
               }}
               title="Xuất CSV"
             >
-              <Download /> CSV
+              <SolarIcon icon={documentTextLinear} /> CSV
             </Button>
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="relative min-w-0">
-            <Search
+            <SolarIcon
+              icon={magnifierLinear}
               className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
-              strokeWidth={1.5}
             />
             <Input
               value={search}
@@ -172,7 +179,7 @@ function TransactionsPage() {
                 aria-label="Xoá từ khoá tìm kiếm"
                 className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
               >
-                <X className="size-4" strokeWidth={1.5} />
+                <SolarIcon icon={closeLinear} className="size-4" />
               </button>
             )}
           </div>
@@ -224,7 +231,7 @@ function TransactionsPage() {
                   className="shrink-0 text-muted-foreground hover:text-primary"
                   aria-label="Sửa giao dịch"
                 >
-                  <Pencil />
+                  <SolarIcon icon={penLinear} />
                 </Button>
                 <Button
                   size="icon"
@@ -233,7 +240,7 @@ function TransactionsPage() {
                   className="shrink-0 text-muted-foreground hover:text-destructive"
                   aria-label="Xoá giao dịch"
                 >
-                  <Trash2 />
+                  <SolarIcon icon={trashBinTrashLinear} />
                 </Button>
               </motion.div>
             ))}
@@ -244,7 +251,7 @@ function TransactionsPage() {
             text="Thử thay đổi bộ lọc hoặc ghi nhận một giao dịch mới."
             action={
               <Button onClick={() => openTx()}>
-                <Plus /> Ghi giao dịch
+                <SolarIcon icon={addBold} /> Ghi giao dịch
               </Button>
             }
           />

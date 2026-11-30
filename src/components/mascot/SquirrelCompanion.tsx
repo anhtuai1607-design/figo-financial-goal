@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, RefreshCw, X } from "lucide-react";
+import arrowRightLinear from "@iconify-icons/solar/arrow-right-linear";
+import closeLinear from "@iconify-icons/solar/close-linear";
+import restartLinear from "@iconify-icons/solar/restart-linear";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SquirrelMascot } from "./SquirrelMascot";
 import {
@@ -151,7 +154,7 @@ function useSquirrelState() {
       return {
         mood: "happy",
         title: "Lịch hóa đơn êm",
-        message: bills.length
+        message: bills.some((b) => !b.trashedAt)
           ? "Không có hóa đơn gấp trong 3 ngày tới."
           : "Chọn một ngày trên lịch để thêm hóa đơn định kỳ.",
       };
@@ -329,7 +332,7 @@ export function SidebarSquirrelWidget() {
               aria-label="Đổi lời nhắc"
               title="Đổi gợi ý"
             >
-              <RefreshCw className="size-3" strokeWidth={1.75} />
+              <SolarIcon icon={restartLinear} className="size-3.5" />
             </button>
           </div>
           <p className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-foreground/90 tabular-nums">
@@ -344,7 +347,7 @@ export function SidebarSquirrelWidget() {
               to={activeDisplay.action.to}
               className="tactile inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
-              {activeDisplay.action.label} <ArrowRight className="size-3" strokeWidth={1.75} />
+              {activeDisplay.action.label} <SolarIcon icon={arrowRightLinear} className="size-3" />
             </Link>
           ) : (
             <button
@@ -352,7 +355,7 @@ export function SidebarSquirrelWidget() {
               onClick={activeDisplay.action.onClick}
               className="tactile inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
-              {activeDisplay.action.label} <ArrowRight className="size-3" strokeWidth={1.75} />
+              {activeDisplay.action.label} <SolarIcon icon={arrowRightLinear} className="size-3" />
             </button>
           )}
         </div>
@@ -422,7 +425,7 @@ export function MobileSquirrelTrigger() {
                 className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
                 aria-label="Đổi lời nhắc"
               >
-                <RefreshCw className="size-3.5" strokeWidth={1.6} />
+                <SolarIcon icon={restartLinear} className="size-3.5" />
               </button>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-foreground tabular-nums">
@@ -437,7 +440,7 @@ export function MobileSquirrelTrigger() {
                     className="inline-flex items-center gap-1 text-xs font-semibold text-primary"
                   >
                     {activeDisplay.action.label}{" "}
-                    <ArrowRight className="size-3" strokeWidth={1.75} />
+                    <SolarIcon icon={arrowRightLinear} className="size-3" />
                   </Link>
                 ) : (
                   <button
@@ -449,7 +452,7 @@ export function MobileSquirrelTrigger() {
                     className="inline-flex items-center gap-1 text-xs font-semibold text-primary"
                   >
                     {activeDisplay.action.label}{" "}
-                    <ArrowRight className="size-3" strokeWidth={1.75} />
+                    <SolarIcon icon={arrowRightLinear} className="size-3" />
                   </button>
                 )}
               </div>
@@ -498,7 +501,7 @@ export function SquirrelCompanion() {
               aria-label="Đóng"
               className="flex size-6 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
             >
-              <X className="size-3.5" strokeWidth={1.75} />
+              <SolarIcon icon={closeLinear} className="size-3.5" />
             </button>
           </motion.div>
         )}

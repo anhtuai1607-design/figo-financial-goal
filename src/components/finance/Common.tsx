@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowUpRight,
-  Check,
-  Copy,
-  ReceiptText,
-} from "lucide-react";
+import arrowLeftDownBold from "@iconify-icons/solar/arrow-left-down-bold";
+import arrowRightUpBold from "@iconify-icons/solar/arrow-right-up-bold";
+import copyLinear from "@iconify-icons/solar/copy-linear";
+import documentTextBold from "@iconify-icons/solar/document-text-bold";
+import roundTransferHorizontalBold from "@iconify-icons/solar/round-transfer-horizontal-bold";
+import unreadLinear from "@iconify-icons/solar/unread-linear";
 import { toast } from "sonner";
 import type { Transaction } from "@/lib/types";
-import { getCategory } from "@/lib/categories";
+import { categoryToneClass, getCategory, type Category } from "@/lib/categories";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SquirrelMascot } from "@/components/mascot/SquirrelMascot";
+import { SolarIcon } from "@/components/ui/solar-icon";
 
 export function PageHeader({
   title,
@@ -46,12 +45,42 @@ export function Panel({ children, className }: { children: ReactNode; className?
   return (
     <section
       className={cn(
-        "min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-200 sm:p-6",
+        "min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_4px_16px_-6px_rgba(15,23,42,0.05)] transition-[border-color,box-shadow] duration-200 hover:border-primary/25 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_28px_-12px_rgba(5,150,105,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_6px_18px_-8px_rgba(0,0,0,0.45)] sm:p-6",
         className,
       )}
     >
       {children}
     </section>
+  );
+}
+
+export function CategoryBadge({
+  category,
+  size = "md",
+  className,
+}: {
+  category: Category;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const dims =
+    size === "sm"
+      ? "size-8 rounded-[10px]"
+      : size === "lg"
+        ? "size-12 rounded-2xl"
+        : "size-10 rounded-[13px]";
+  const iconDims = size === "sm" ? "size-[17px]" : size === "lg" ? "size-[26px]" : "size-[21px]";
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center transition-transform duration-150",
+        dims,
+        categoryToneClass(category.hue),
+        className,
+      )}
+    >
+      <SolarIcon icon={category.icon} className={iconDims} />
+    </span>
   );
 }
 
@@ -93,9 +122,9 @@ export function CopyButton({
       )}
     >
       {copied ? (
-        <Check className="size-3.5 text-income" strokeWidth={2} />
+        <SolarIcon icon={unreadLinear} className="size-3.5 text-income" />
       ) : (
-        <Copy className="size-3.5" strokeWidth={1.6} />
+        <SolarIcon icon={copyLinear} className="size-3.5" />
       )}
       {children}
     </button>
@@ -171,32 +200,27 @@ export function TransactionRow({
   onClick?: (() => void) | undefined;
 }) {
   const category = getCategory(tx.categoryId);
-  const Icon = category.icon;
-  const TransferIcon =
-    tx.type === "income" ? ArrowDownLeft : tx.type === "expense" ? ArrowUpRight : ArrowLeftRight;
+  const transferIcon =
+    tx.type === "income"
+      ? arrowLeftDownBold
+      : tx.type === "expense"
+        ? arrowRightUpBold
+        : roundTransferHorizontalBold;
   return (
     <button
       type="button"
       onClick={onClick}
-      className="tactile group flex w-full items-center gap-3.5 rounded-xl px-2.5 py-3 text-left hover:bg-accent/45"
+      className="tactile group flex w-full items-center gap-3.5 rounded-xl px-2.5 py-3 text-left transition-all duration-150 hover:bg-accent/55 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_12px_-6px_rgba(5,150,105,0.14)]"
     >
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl border transition-transform duration-150 group-hover:scale-105",
-          tx.type === "income"
-            ? "border-income/25 bg-accent text-income"
-            : tx.type === "expense"
-              ? "border-rose-500/20 bg-rose-500/10 text-expense"
-              : "border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-400",
-        )}
-      >
-        <Icon className="size-[18px]" strokeWidth={1.65} />
-      </span>
+      <CategoryBadge category={category} className="group-hover:scale-105 group-hover:shadow-sm" />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
           <span className="truncate">{tx.note || category.name}</span>
           {tx.receipt && (
-            <ReceiptText className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+            <SolarIcon
+              icon={documentTextBold}
+              className="size-3.5 shrink-0 text-muted-foreground"
+            />
           )}
         </span>
         <span className="mt-0.5 block truncate text-xs text-muted-foreground tabular-nums">
@@ -214,7 +238,7 @@ export function TransactionRow({
         )}
       >
         <span className="flex items-center justify-end gap-1">
-          <TransferIcon className="size-3.5 opacity-80" strokeWidth={1.75} />
+          <SolarIcon icon={transferIcon} className="size-3.5 opacity-80" />
           {formatVnd(tx.type === "expense" ? -tx.amount : tx.amount, {
             sign: tx.type !== "transfer",
           })}

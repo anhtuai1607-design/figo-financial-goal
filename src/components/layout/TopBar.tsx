@@ -1,18 +1,20 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import {
-  Bell,
-  CalendarClock,
-  KeyRound,
-  LogOut,
-  Moon,
-  PiggyBank,
-  Settings,
-  Sun,
-  Target,
-  UserRound,
-} from "lucide-react";
+import bellBingBold from "@iconify-icons/solar/bell-bing-bold";
+import bellLinear from "@iconify-icons/solar/bell-linear";
+import billListBold from "@iconify-icons/solar/bill-list-bold";
+import keyMinimalisticLinear from "@iconify-icons/solar/key-minimalistic-linear";
+import logout2Linear from "@iconify-icons/solar/logout-2-linear";
+import moonBold from "@iconify-icons/solar/moon-bold";
+import settingsLinear from "@iconify-icons/solar/settings-linear";
+import sun2Bold from "@iconify-icons/solar/sun-2-bold";
+import targetBold from "@iconify-icons/solar/target-bold";
+import targetLinear from "@iconify-icons/solar/target-linear";
+import userRoundedLinear from "@iconify-icons/solar/user-rounded-linear";
+import walletMoneyBold from "@iconify-icons/solar/wallet-money-bold";
+import walletMoneyLinear from "@iconify-icons/solar/wallet-money-linear";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -94,7 +96,7 @@ function useNotifications() {
 export function NotificationBell() {
   const items = useNotifications();
   const toggleBillPaid = useFiGo((s) => s.toggleBillPaid);
-  const icons = { bill: CalendarClock, budget: PiggyBank, goal: Target };
+  const icons = { bill: billListBold, budget: walletMoneyBold, goal: targetBold };
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -102,11 +104,18 @@ export function NotificationBell() {
           variant="outline"
           size="icon"
           aria-label="Thông báo"
-          className="relative size-9 rounded-lg border-border bg-card"
+          className="relative size-9 rounded-xl border-border bg-card"
         >
-          <Bell className="size-4" strokeWidth={1.5} />
+          {items.length > 0 ? (
+            <SolarIcon
+              icon={bellBingBold}
+              className="size-[19px] text-amber-600 dark:text-amber-400"
+            />
+          ) : (
+            <SolarIcon icon={bellLinear} className="size-[18px]" />
+          )}
           {items.length > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-700 px-1 text-[10px] font-semibold tabular-nums text-white dark:bg-amber-600">
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-600 px-1 text-[10px] font-semibold tabular-nums text-white dark:bg-amber-500">
               {items.length}
             </span>
           )}
@@ -129,20 +138,20 @@ export function NotificationBell() {
             <p className="p-6 text-center text-sm text-muted-foreground">Không có thông báo mới.</p>
           )}
           {items.map((n) => {
-            const Icon = icons[n.kind];
+            const iconData = icons[n.kind];
             return (
               <div
                 key={n.id}
                 className="flex items-start gap-3 rounded-lg p-2.5 transition-colors hover:bg-muted/60"
               >
                 <div
-                  className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border ${
+                  className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[10px] ${
                     n.danger
-                      ? "border-destructive/20 bg-destructive/10 text-destructive"
-                      : "border-amber-600/20 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                      ? "bg-destructive/12 text-destructive"
+                      : "bg-amber-500/14 text-amber-600 dark:text-amber-400"
                   }`}
                 >
-                  <Icon className="size-4" strokeWidth={1.5} />
+                  <SolarIcon icon={iconData} className="size-4" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{n.title}</p>
@@ -277,7 +286,7 @@ export function AccountMenu() {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setDlg("info")}>
-            <UserRound strokeWidth={1.5} /> Thông tin tài khoản
+            <SolarIcon icon={userRoundedLinear} /> Thông tin tài khoản
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => {
@@ -285,33 +294,37 @@ export function AccountMenu() {
               setDlg("name");
             }}
           >
-            <UserRound strokeWidth={1.5} /> Đổi tên hiển thị
+            <SolarIcon icon={userRoundedLinear} /> Đổi tên hiển thị
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDlg("password")}>
-            <KeyRound strokeWidth={1.5} /> Đổi mật khẩu
+            <SolarIcon icon={keyMinimalisticLinear} /> Đổi mật khẩu
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={toggle}>
-            {theme === "dark" ? <Sun strokeWidth={1.5} /> : <Moon strokeWidth={1.5} />}{" "}
+            {theme === "dark" ? (
+              <SolarIcon icon={sun2Bold} className="text-amber-400" />
+            ) : (
+              <SolarIcon icon={moonBold} />
+            )}{" "}
             {theme === "dark" ? "Chế độ sáng" : "Chế độ tối"}
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to="/budgets">
-              <PiggyBank strokeWidth={1.5} /> Ngân sách
+              <SolarIcon icon={walletMoneyLinear} /> Ngân sách
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to="/goals">
-              <Target strokeWidth={1.5} /> Mục tiêu tiết kiệm
+              <SolarIcon icon={targetLinear} /> Mục tiêu tiết kiệm
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to="/settings">
-              <Settings strokeWidth={1.5} /> Cài đặt
+              <SolarIcon icon={settingsLinear} /> Cài đặt
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={signOut} className="text-destructive focus:text-destructive">
-            <LogOut strokeWidth={1.5} /> Đăng xuất
+            <SolarIcon icon={logout2Linear} /> Đăng xuất
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

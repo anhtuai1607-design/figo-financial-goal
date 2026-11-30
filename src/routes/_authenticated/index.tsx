@@ -1,18 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import {
-  AlertTriangle,
-  ArrowDownLeft,
-  ArrowRight,
-  ArrowUpRight,
-  CalendarClock,
-  CheckCircle2,
-  Lightbulb,
-  Plus,
-  Sparkles,
-  WalletCards,
-} from "lucide-react";
+import addBold from "@iconify-icons/solar/add-bold";
+import arrowLeftDownBold from "@iconify-icons/solar/arrow-left-down-bold";
+import arrowRightLinear from "@iconify-icons/solar/arrow-right-linear";
+import arrowRightUpBold from "@iconify-icons/solar/arrow-right-up-bold";
+import billCheckBold from "@iconify-icons/solar/bill-check-bold";
+import checkCircleBold from "@iconify-icons/solar/check-circle-bold";
+import dangerTriangleBold from "@iconify-icons/solar/danger-triangle-bold";
+import lightbulbBoltBold from "@iconify-icons/solar/lightbulb-bolt-bold";
+import starsMinimalisticBold from "@iconify-icons/solar/stars-minimalistic-bold";
+import wallet2Bold from "@iconify-icons/solar/wallet-2-bold";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,20 +58,36 @@ function QuickAction({
 }) {
   const iconTone =
     tone === "expense"
-      ? "border-rose-500/20 bg-rose-500/10 text-expense"
+      ? "bg-gradient-to-br from-rose-500 to-rose-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_-4px_rgba(225,29,72,0.45)]"
       : tone === "income"
-        ? "border-income/25 bg-accent text-income"
+        ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_-4px_rgba(5,150,105,0.48)]"
         : tone === "bill"
-          ? "border-amber-500/25 bg-amber-500/12 text-amber-600 dark:text-amber-400"
-          : "border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400";
+          ? "bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_-4px_rgba(217,119,6,0.45)]"
+          : "bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_-4px_rgba(2,132,199,0.45)]";
+  const hoverRing =
+    tone === "expense"
+      ? "hover:border-rose-400/45 hover:shadow-[0_12px_26px_-12px_rgba(225,29,72,0.28)]"
+      : tone === "income"
+        ? "hover:border-emerald-400/50 hover:shadow-[0_12px_26px_-12px_rgba(5,150,105,0.3)]"
+        : tone === "bill"
+          ? "hover:border-amber-400/50 hover:shadow-[0_12px_26px_-12px_rgba(217,119,6,0.28)]"
+          : "hover:border-sky-400/50 hover:shadow-[0_12px_26px_-12px_rgba(2,132,199,0.28)]";
   const inner = (
     <motion.div
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.95 }}
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.94 }}
       transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-      className="ios-card flex min-h-20 flex-col items-center justify-center gap-2 px-2 py-3 text-center hover:border-primary/35 hover:shadow-md"
+      className={cn(
+        "ios-card luxury-sheen group flex min-h-22 flex-col items-center justify-center gap-2 px-2 py-3 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_12px_-6px_rgba(15,23,42,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+        hoverRing,
+      )}
     >
-      <span className={cn("flex size-9 items-center justify-center rounded-xl border", iconTone)}>
+      <span
+        className={cn(
+          "flex size-10 items-center justify-center rounded-full transition-transform duration-200 group-hover:scale-108",
+          iconTone,
+        )}
+      >
         {icon}
       </span>
       <span className="text-xs font-semibold whitespace-nowrap text-foreground">{label}</span>
@@ -131,6 +146,14 @@ function Dashboard() {
         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
         className="hero-card relative mb-5 overflow-hidden rounded-2xl p-5 text-white sm:p-7"
       >
+        <span
+          aria-hidden
+          className="animate-aurora pointer-events-none absolute -right-12 -top-14 size-56 rounded-full bg-emerald-200/20 blur-2xl"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/65 to-transparent"
+        />
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-100">
@@ -190,25 +213,25 @@ function Dashboard() {
 
       <div className="mb-6 grid grid-cols-4 gap-2.5">
         <QuickAction
-          icon={<ArrowUpRight className="size-[18px]" strokeWidth={1.5} />}
+          icon={<SolarIcon icon={arrowRightUpBold} className="size-5" />}
           label="Thêm chi"
           tone="expense"
           onClick={() => openTx({ type: "expense" })}
         />
         <QuickAction
-          icon={<ArrowDownLeft className="size-[18px]" strokeWidth={1.5} />}
+          icon={<SolarIcon icon={arrowLeftDownBold} className="size-5" />}
           label="Thêm thu"
           tone="income"
           onClick={() => openTx({ type: "income" })}
         />
         <QuickAction
-          icon={<CalendarClock className="size-[18px]" strokeWidth={1.5} />}
+          icon={<SolarIcon icon={billCheckBold} className="size-5" />}
           label="Hóa đơn"
           tone="bill"
           to="/bills"
         />
         <QuickAction
-          icon={<Sparkles className="size-[18px]" strokeWidth={1.5} />}
+          icon={<SolarIcon icon={starsMinimalisticBold} className="size-5" />}
           label="Hỏi AI"
           tone="ai"
           to="/assistant"
@@ -221,7 +244,7 @@ function Dashboard() {
         </h2>
         <Button asChild variant="ghost" size="sm" className="text-xs">
           <Link to="/settings">
-            Quản lý <ArrowRight />
+            Quản lý <SolarIcon icon={arrowRightLinear} />
           </Link>
         </Button>
       </div>
@@ -238,7 +261,7 @@ function Dashboard() {
             </p>
             <Button asChild className="mt-4">
               <Link to="/settings">
-                <Plus /> Thêm nguồn tiền
+                <SolarIcon icon={addBold} /> Thêm nguồn tiền
               </Link>
             </Button>
           </div>
@@ -261,21 +284,21 @@ function Dashboard() {
 
       <section className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Summary
-          icon={<ArrowDownLeft className="size-[18px]" strokeWidth={1.5} />}
+          icon={<SolarIcon icon={arrowLeftDownBold} className="size-5" />}
           label="Tổng thu"
           value={totals.income}
           tone="income"
           delay={0}
         />
         <Summary
-          icon={<ArrowUpRight className="size-[18px]" strokeWidth={1.5} />}
+          icon={<SolarIcon icon={arrowRightUpBold} className="size-5" />}
           label="Tổng chi"
           value={totals.expense}
           tone="expense"
           delay={0.04}
         />
         <Summary
-          icon={<WalletCards className="size-[18px]" strokeWidth={1.5} />}
+          icon={<SolarIcon icon={wallet2Bold} className="size-5" />}
           label="Còn lại tháng này"
           value={totals.net}
           tone="primary"
@@ -296,7 +319,7 @@ function Dashboard() {
             </div>
             <Button asChild variant="ghost" size="sm" className="text-xs">
               <Link to="/transactions">
-                Xem tất cả <ArrowRight />
+                Xem tất cả <SolarIcon icon={arrowRightLinear} className="size-3.5" />
               </Link>
             </Button>
           </div>
@@ -319,8 +342,8 @@ function Dashboard() {
         </Panel>
         <Panel>
           <div className="mb-4 flex items-center gap-2.5 border-b border-border/70 pb-3">
-            <span className="flex size-9 items-center justify-center rounded-lg border border-border bg-muted/60 text-primary">
-              <Lightbulb className="size-[18px]" strokeWidth={1.5} />
+            <span className="flex size-9 items-center justify-center rounded-[13px] bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+              <SolarIcon icon={lightbulbBoltBold} className="size-5" />
             </span>
             <div>
               <h2 className="text-base font-semibold">Góc nhìn tài chính</h2>
@@ -329,18 +352,18 @@ function Dashboard() {
           </div>
           <div className="space-y-2.5">
             {insights.map((item, index) => {
-              const Icon =
+              const insightIcon =
                 item.tone === "good"
-                  ? CheckCircle2
+                  ? checkCircleBold
                   : item.tone === "warn"
-                    ? AlertTriangle
-                    : Lightbulb;
+                    ? dangerTriangleBold
+                    : lightbulbBoltBold;
               const iconCls =
                 item.tone === "good"
-                  ? "border-income/25 bg-accent text-income"
+                  ? "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
                   : item.tone === "warn"
-                    ? "border-amber-600/25 bg-amber-500/10 text-amber-700 dark:text-amber-400"
-                    : "border-border bg-muted text-primary";
+                    ? "bg-amber-500/12 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300"
+                    : "bg-indigo-500/12 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300";
               return (
                 <div
                   key={`${item.text}-${index}`}
@@ -348,11 +371,11 @@ function Dashboard() {
                 >
                   <span
                     className={cn(
-                      "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border",
+                      "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full",
                       iconCls,
                     )}
                   >
-                    <Icon className="size-3.5" strokeWidth={1.5} />
+                    <SolarIcon icon={insightIcon} className="size-3.5" />
                   </span>
                   <span className="min-w-0 flex-1 text-[13px]">{item.text}</span>
                 </div>
@@ -393,20 +416,34 @@ function Summary({
 }) {
   const toneClass =
     tone === "income"
-      ? "border-income/25 bg-accent text-income"
+      ? "bg-emerald-500/14 text-emerald-600 ring-1 ring-emerald-500/20 dark:bg-emerald-400/15 dark:text-emerald-400"
       : tone === "expense"
-        ? "border-rose-500/20 bg-rose-500/10 text-expense"
-        : "border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-400";
+        ? "bg-rose-500/14 text-rose-600 ring-1 ring-rose-500/20 dark:bg-rose-400/15 dark:text-rose-400"
+        : "bg-sky-500/14 text-sky-600 ring-1 ring-sky-500/20 dark:bg-sky-400/15 dark:text-sky-400";
+  const topAccent =
+    tone === "income"
+      ? "from-transparent via-emerald-400/60 to-transparent"
+      : tone === "expense"
+        ? "from-transparent via-rose-400/60 to-transparent"
+        : "from-transparent via-sky-400/60 to-transparent";
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -2 }}
       transition={{ delay, duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
-      <Panel className="flex items-center gap-3.5 p-4 sm:p-5">
+      <Panel className="relative flex items-center gap-3.5 overflow-hidden p-4 sm:p-5">
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r",
+            topAccent,
+          )}
+        />
         <span
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg border",
+            "flex size-10 shrink-0 items-center justify-center rounded-full shadow-xs",
             toneClass,
           )}
         >

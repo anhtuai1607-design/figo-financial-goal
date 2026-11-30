@@ -1,5 +1,8 @@
 import { useId, useState, type PointerEvent } from "react";
-import { Check, Copy, Smartphone } from "lucide-react";
+import copyLinear from "@iconify-icons/solar/copy-linear";
+import smartphoneBold from "@iconify-icons/solar/smartphone-bold";
+import unreadLinear from "@iconify-icons/solar/unread-linear";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { toast } from "sonner";
 import { formatVnd } from "@/lib/format";
 import type { Account } from "@/lib/types";
@@ -153,12 +156,12 @@ export function AccountCard({ account, balance }: { account: Account; balance: n
   };
   const glareStyle = {
     opacity: tilt.active ? 1 : 0,
-    background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.14), transparent 60%)`,
+    background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.24), rgba(253,230,138,0.08) 38%, transparent 64%)`,
     transition: "opacity 220ms ease",
   };
 
   const shell =
-    "relative h-44 w-72 shrink-0 overflow-hidden rounded-2xl border border-white/15 text-white shadow-[0_14px_32px_-18px_rgba(9,9,11,0.55)] select-none will-change-transform";
+    "relative h-44 w-72 shrink-0 overflow-hidden rounded-2xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.36),0_18px_38px_-18px_rgba(9,9,11,0.65)] transition-shadow duration-300 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_24px_44px_-18px_rgba(5,150,105,0.42)] select-none will-change-transform";
 
   const copyBtn = (
     <button
@@ -166,12 +169,12 @@ export function AccountCard({ account, balance }: { account: Account; balance: n
       onClick={copyBalance}
       aria-label={`Sao chép số dư ${account.name}`}
       title="Sao chép số dư"
-      className="flex size-7 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+      className="tactile flex size-7 items-center justify-center rounded-lg border border-white/20 bg-white/12 text-white/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all hover:border-white/35 hover:bg-white/22 hover:text-white"
     >
       {copied ? (
-        <Check className="size-3.5 text-emerald-300" strokeWidth={1.5} />
+        <SolarIcon icon={unreadLinear} className="size-3.5 text-emerald-300" />
       ) : (
-        <Copy className="size-3.5" strokeWidth={1.5} />
+        <SolarIcon icon={copyLinear} className="size-3.5" />
       )}
     </button>
   );
@@ -234,7 +237,7 @@ export function AccountCard({ account, balance }: { account: Account; balance: n
           {copyBtn}
           {kind === "wallet" ? (
             <span className="flex size-7 items-center justify-center rounded-lg border border-white/15 bg-white/10">
-              <Smartphone className="size-3.5" strokeWidth={1.5} />
+              <SolarIcon icon={smartphoneBold} className="size-3.5" />
             </span>
           ) : (
             <Contactless />

@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import { AlertTriangle, CheckCircle2, Pencil, Plus, Trash2 } from "lucide-react";
+import addBold from "@iconify-icons/solar/add-bold";
+import dangerTriangleBold from "@iconify-icons/solar/danger-triangle-bold";
+import penLinear from "@iconify-icons/solar/pen-linear";
+import trashBinTrashLinear from "@iconify-icons/solar/trash-bin-trash-linear";
+import wallet2Bold from "@iconify-icons/solar/wallet-2-bold";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CategoryPicker } from "@/components/finance/CategoryPicker";
-import { EmptyState, PageHeader, Panel, metaFor } from "@/components/finance/Common";
+import { CategoryBadge, EmptyState, PageHeader, Panel, metaFor } from "@/components/finance/Common";
 import { getCategory } from "@/lib/categories";
 import { activeBudgets, budgetProgress } from "@/lib/finance";
 import { formatVnd, formatVndInput, monthKey, parseVndInput } from "@/lib/format";
@@ -96,7 +101,7 @@ function BudgetsPage() {
               className="w-40 tabular-nums"
             />
             <Button onClick={() => showForm()}>
-              <Plus /> Thêm hạn mức
+              <SolarIcon icon={addBold} /> Thêm hạn mức
             </Button>
           </div>
         }
@@ -107,7 +112,6 @@ function BudgetsPage() {
           {rows.map((row, idx) => {
             const category =
               row.budget.categoryId === "all" ? null : getCategory(row.budget.categoryId);
-            const Icon = category?.icon;
             const statusText =
               row.status === "over"
                 ? "Vượt hạn mức"
@@ -123,24 +127,17 @@ function BudgetsPage() {
               >
                 <Panel>
                   <div className="flex items-start gap-3">
-                    <span
-                      className={cn(
-                        "flex size-10 shrink-0 items-center justify-center rounded-lg border",
-                        row.status === "over"
-                          ? "border-destructive/25 bg-destructive/10 text-destructive"
-                          : row.status === "warning"
-                            ? "border-amber-600/25 bg-amber-500/10 text-amber-700 dark:text-amber-400"
-                            : "border-border bg-muted/60 text-primary",
-                      )}
-                    >
-                      {row.status === "over" ? (
-                        <AlertTriangle className="size-[18px]" strokeWidth={1.5} />
-                      ) : Icon ? (
-                        <Icon className="size-[18px]" strokeWidth={1.5} />
-                      ) : (
-                        <CheckCircle2 className="size-[18px]" strokeWidth={1.5} />
-                      )}
-                    </span>
+                    {row.status === "over" ? (
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-destructive/12 text-destructive">
+                        <SolarIcon icon={dangerTriangleBold} className="size-[21px]" />
+                      </span>
+                    ) : category ? (
+                      <CategoryBadge category={category} />
+                    ) : (
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400">
+                        <SolarIcon icon={wallet2Bold} className="size-[21px]" />
+                      </span>
+                    )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -173,7 +170,7 @@ function BudgetsPage() {
                             onClick={() => showForm(row.budget)}
                             aria-label="Sửa hạn mức"
                           >
-                            <Pencil />
+                            <SolarIcon icon={penLinear} />
                           </Button>
                           <Button
                             size="icon"
@@ -185,7 +182,7 @@ function BudgetsPage() {
                             }}
                             aria-label="Xoá hạn mức"
                           >
-                            <Trash2 />
+                            <SolarIcon icon={trashBinTrashLinear} />
                           </Button>
                         </div>
                       </div>
@@ -249,7 +246,7 @@ function BudgetsPage() {
             text="Thiết lập hạn mức chi tiêu đầu tiên để theo dõi và nhận cảnh báo sớm."
             action={
               <Button onClick={() => showForm()}>
-                <Plus /> Thêm hạn mức
+                <SolarIcon icon={addBold} /> Thêm hạn mức
               </Button>
             }
           />

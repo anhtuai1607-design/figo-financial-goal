@@ -1,4 +1,6 @@
-import { Pencil, Trash2 } from "lucide-react";
+import penLinear from "@iconify-icons/solar/pen-linear";
+import trashBinTrashLinear from "@iconify-icons/solar/trash-bin-trash-linear";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import {
   Dialog,
   DialogContent,
@@ -7,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { CopyButton } from "@/components/finance/Common";
+import { CategoryBadge, CopyButton } from "@/components/finance/Common";
 import { getCategory } from "@/lib/categories";
 import { formatDate, formatVnd } from "@/lib/format";
 import type { Account, Transaction } from "@/lib/types";
@@ -35,7 +37,6 @@ export function TransactionDetail({
         {tx &&
           (() => {
             const cat = getCategory(tx.categoryId);
-            const Icon = cat.icon;
             const formatted = formatVnd(tx.type === "expense" ? -tx.amount : tx.amount, {
               sign: tx.type !== "transfer",
             });
@@ -53,9 +54,7 @@ export function TransactionDetail({
             return (
               <>
                 <DialogHeader className="items-center text-center">
-                  <span className="flex size-11 items-center justify-center rounded-lg border border-border bg-muted/60 text-primary">
-                    <Icon className="size-5" strokeWidth={1.5} />
-                  </span>
+                  <CategoryBadge category={cat} size="lg" />
                   <div className="mt-1 flex items-center justify-center gap-2">
                     <DialogTitle
                       className={cn(
@@ -94,10 +93,10 @@ export function TransactionDetail({
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="outline" onClick={() => onEdit(tx)}>
-                    <Pencil strokeWidth={1.5} /> Chỉnh sửa
+                    <SolarIcon icon={penLinear} /> Chỉnh sửa
                   </Button>
                   <Button variant="destructive" onClick={() => onDelete(tx)}>
-                    <Trash2 strokeWidth={1.5} /> Xoá
+                    <SolarIcon icon={trashBinTrashLinear} /> Xoá
                   </Button>
                 </div>
               </>

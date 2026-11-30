@@ -44,6 +44,7 @@ export interface Bill {
   reminder: boolean;
   paidMonths: string[]; // ["2026-09"]
   startMonth?: string | undefined; // "YYYY-MM": không hiện ở các tháng trước đó
+  trashedAt?: string | undefined; // ISO timestamp khi hoá đơn bị chuyển vào thùng rác
   icon?: string;
 }
 
@@ -59,6 +60,21 @@ export interface Goal {
   createdAt: string;
 }
 
-export interface ChatMsg { role: "user" | "assistant"; content: string }
-export interface ChatSession { id: string; title: string; createdAt: string; updatedAt: string; messages: ChatMsg[] }
-export interface CustomCategory { id: string; name: string; type: TransactionType; icon: string; hue: number }
+export interface ChatMsg {
+  role: "user" | "assistant";
+  content: string;
+}
+export interface ChatSession {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: ChatMsg[];
+}
+export interface CustomCategory {
+  id: string;
+  name: string;
+  type: TransactionType;
+  icon: string;
+  hue: number;
+}

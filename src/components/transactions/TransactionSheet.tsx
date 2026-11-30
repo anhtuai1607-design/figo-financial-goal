@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Camera, Trash2 } from "lucide-react";
+import cameraBold from "@iconify-icons/solar/camera-bold";
+import trashBinTrashLinear from "@iconify-icons/solar/trash-bin-trash-linear";
+import { SolarIcon } from "@/components/ui/solar-icon";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -17,6 +20,8 @@ import { CategoryPicker } from "@/components/finance/CategoryPicker";
 import { cn } from "@/lib/utils";
 import { accountBalance, activeBudgets, budgetProgress } from "@/lib/finance";
 import { formatVnd, formatVndInput, monthKey, parseVndInput } from "@/lib/format";
+import { compressImage } from "@/lib/image";
+import { validateImageFile } from "@/lib/image-utils";
 import { useFiGo } from "@/lib/store";
 import type { TransactionType } from "@/lib/types";
 import { useUI } from "@/lib/ui-store";
@@ -37,27 +42,6 @@ const QUICK_AMOUNTS = [
   { label: "+1tr", value: 1_000_000 },
 ];
 
-async function compressImage(file: File) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = document.createElement("img");
-      el.onload = () => resolve(el);
-      el.onerror = reject;
-      el.src = url;
-    });
-    const max = 1280;
-    const scale = Math.min(1, max / Math.max(img.width, img.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.78);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 export function TransactionSheet() {
   const open = useUI((s) => s.txSheetOpen);
   const editing = useUI((s) => s.editingTx);
@@ -77,6 +61,7 @@ export function TransactionSheet() {
   const [date, setDate] = useState(nowLocal());
   const [note, setNote] = useState("");
   const [receipt, setReceipt] = useState<string | undefined>();
+  const [imgBusy, setImgBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -113,16 +98,25 @@ export function TransactionSheet() {
 
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Vui lòng chọn tệp ảnh.");
+    const check = validateImageFile({
+      name: file.name || "",
+      type: file.type || "",
+      size: file.size,
+    });
+    if (!check.ok) {
+      toast.error(check.reason);
       return;
     }
+    setImgBusy(true);
     try {
-      setReceipt(await compressImage(file));
+      setReceipt(await compressImage(file, { maxDimension: 1080, quality: 0.76 }));
       toast.success("Đã thêm ảnh hoá đơn.");
-    } catch {
-      toast.error("Không thể xử lý ảnh này.");
+    } catch (err) {
+      toast.error((err as Error)?.message || "Không thể xử lý ảnh này.");
+    } finally {
+      setImgBusy(false);
     }
   };
 
@@ -385,14 +379,7 @@ export function TransactionSheet() {
             />
           </div>
 
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={upload}
-            className="hidden"
-          />
+          <input ref={fileRef} type="file" accept="image/*" onChange={upload} className="hidden" />
           {receipt ? (
             <div className="relative overflow-hidden rounded-xl border border-border">
               <img src={receipt} alt="Ảnh hoá đơn" className="max-h-48 w-full object-cover" />
@@ -404,23 +391,28 @@ export function TransactionSheet() {
                 className="absolute right-2 top-2"
                 aria-label="Xoá ảnh hoá đơn"
               >
-                <Trash2 />
+                <SolarIcon icon={trashBinTrashLinear} />
               </Button>
             </div>
           ) : (
             <Button
               type="button"
               variant="outline"
+              disabled={imgBusy}
               onClick={() => fileRef.current?.click()}
               className="h-10 w-full"
             >
-              <Camera className="size-4" strokeWidth={1.5} />
-              Đính kèm ảnh hoá đơn
+              {imgBusy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <SolarIcon icon={cameraBold} className="size-4" />
+              )}
+              {imgBusy ? "Đang tối ưu ảnh hoá đơn…" : "Đính kèm ảnh hoá đơn"}
             </Button>
           )}
           <Button
             type="submit"
-            disabled={type === "transfer" && accounts.length < 2}
+            disabled={imgBusy || (type === "transfer" && accounts.length < 2)}
             className={cn(
               "h-11 w-full rounded-xl text-sm font-semibold",
               type === "expense"

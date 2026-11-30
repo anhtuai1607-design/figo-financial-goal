@@ -2,7 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import { ArrowUp, History, MessageSquare, Plus, Trash2 } from "lucide-react";
+import addBold from "@iconify-icons/solar/add-bold";
+import arrowUpBold from "@iconify-icons/solar/arrow-up-bold";
+import chatRoundDotsLinear from "@iconify-icons/solar/chat-round-dots-linear";
+import historyLinear from "@iconify-icons/solar/history-linear";
+import trashBinTrashLinear from "@iconify-icons/solar/trash-bin-trash-linear";
+import { SolarIcon } from "@/components/ui/solar-icon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,7 +100,15 @@ function useFinanceContext() {
           })
           .join("; ") || "chưa đặt"
       }.`,
-      `Hoá đơn định kỳ: ${s.bills.map((b) => `${b.name} ${formatVnd(b.amount)} ngày ${b.dueDay}${b.paidMonths.includes(now) ? " (đã trả)" : ""}`).join("; ") || "không có"}.`,
+      `Hoá đơn định kỳ: ${
+        s.bills
+          .filter((b) => !b.trashedAt)
+          .map(
+            (b) =>
+              `${b.name} ${formatVnd(b.amount)} ngày ${b.dueDay}${b.paidMonths.includes(now) ? " (đã trả)" : ""}`,
+          )
+          .join("; ") || "không có"
+      }.`,
       `Mục tiêu: ${s.goals.map((g) => `${g.name} ${formatVnd(g.saved)}/${formatVnd(g.target)} hạn ${formatDate(g.deadline)}`).join("; ") || "không có"}.`,
       "60 giao dịch gần nhất:",
       ...s.transactions
@@ -249,7 +262,7 @@ function AssistantPage() {
         action={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
-              <History />
+              <SolarIcon icon={historyLinear} className="size-4" />
               Lịch sử
               {sessions.length > 0 && (
                 <span className="ml-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-foreground">
@@ -258,7 +271,7 @@ function AssistantPage() {
               )}
             </Button>
             <Button size="sm" onClick={startNewChat}>
-              <Plus />
+              <SolarIcon icon={addBold} className="size-4" />
               Phiên mới
             </Button>
           </div>
@@ -273,7 +286,7 @@ function AssistantPage() {
           </SheetHeader>
           <div className="mt-4 flex flex-col gap-2">
             <Button onClick={startNewChat} variant="outline" className="w-full justify-start gap-2">
-              <Plus />
+              <SolarIcon icon={addBold} className="size-4" />
               Cuộc trò chuyện mới
             </Button>
           </div>
@@ -294,7 +307,10 @@ function AssistantPage() {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 text-sm font-medium">
-                        <MessageSquare className="size-3.5 shrink-0 opacity-70" strokeWidth={1.5} />
+                        <SolarIcon
+                          icon={chatRoundDotsLinear}
+                          className="size-4 shrink-0 opacity-75"
+                        />
                         <p className="truncate">{s.title}</p>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground tabular-nums">
@@ -308,7 +324,7 @@ function AssistantPage() {
                       className="size-8 shrink-0 text-muted-foreground opacity-70 hover:opacity-100 hover:text-destructive"
                       aria-label="Xoá cuộc trò chuyện"
                     >
-                      <Trash2 />
+                      <SolarIcon icon={trashBinTrashLinear} className="size-4" />
                     </Button>
                   </div>
                 );
@@ -414,7 +430,7 @@ function AssistantPage() {
           className="size-10 shrink-0 rounded-lg"
           aria-label="Gửi"
         >
-          <ArrowUp />
+          <SolarIcon icon={arrowUpBold} className="size-4" />
         </Button>
       </form>
     </div>

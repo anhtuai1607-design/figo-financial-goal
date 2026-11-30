@@ -15,7 +15,7 @@ export function billAlerts(bills: Bill[], now = new Date(), remindDays = REMIND_
   const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const out: BillAlert[] = [];
   for (const bill of bills) {
-    if (!bill.reminder) continue;
+    if (!bill.reminder || bill.trashedAt) continue;
     let best: BillAlert | null = null;
     for (const off of [0, 1]) {
       const m = addMonths(thisMonth, off);
