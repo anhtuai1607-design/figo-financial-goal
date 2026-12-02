@@ -1,14 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAssistantBlocks, parseInlineRuns } from "./assistant-format";
+import { cleanAssistantText, parseAssistantBlocks, parseInlineRuns } from "./assistant-format";
 
-test("parseInlineRuns separates plain text, bold highlights, and inline code", () => {
-  const runs = parseInlineRuns("Cắt giảm **800.000 đ/tháng** cho mục `Ăn uống`.");
+test("parseInlineRuns separates plain text, bold highlights, italic, and inline code", () => {
+  const runs = parseInlineRuns("Cắt giảm **800.000 đ/tháng** cho mục `Ăn uống` *ưu tiên*.");
   assert.deepEqual(runs, [
     { type: "text", value: "Cắt giảm " },
     { type: "bold", value: "800.000 đ/tháng" },
     { type: "text", value: " cho mục " },
     { type: "code", value: "Ăn uống" },
+    { type: "text", value: " " },
+    { type: "italic", value: "ưu tiên" },
     { type: "text", value: "." },
   ]);
 });
@@ -37,4 +39,37 @@ test("parseAssistantBlocks extracts headings, bullet lists, numbered lists, and 
   if (blocks[3]?.type === "ordered-list") {
     assert.equal(blocks[3].items.length, 2);
   }
+});
+
+test("cleanAssistantText converts raw LaTeX formulas into readable Vietnamese text and bold highlights", () => {
+  const raw =
+    "- Khoảng cách cần bù để đạt mục tiêu:\n$$\\text{Mục tiêu tiết kiệm} (3.000.000 \\text{ đ}) - \\text{Thặng dư hiện tại} (0 \\text{ đ}) = \\mathbf{3.000.000 \\text{ đ}}$$";
+
+  const cleaned = cleanAssistantText(raw);
+  assert.equal(
+    cleaned,
+    "- Khoảng cách cần bù để đạt mục tiêu:\nMục tiêu tiết kiệm (3.000.000 đ) - Thặng dư hiện tại (0 đ) = **3.000.000 đ**",
+  );
+  assert.ok(!cleaned.includes("$$"));
+  assert.ok(!cleaned.includes("\\text"));
+  assert.ok(!cleaned.includes("\\mathbf"));
+
+  const blocks = parseAssistantBlocks(raw);
+  assert.equal(blocks[1]?.type, "paragraph");
+  if (blocks[1]?.type === "paragraph") {
+    assert.deepEqual(blocks[1].runs, [
+      { type: "text", value: "Mục tiêu tiết kiệm (3.000.000 đ) - Thặng dư hiện tại (0 đ) = " },
+      { type: "bold", value: "3.000.000 đ" },
+    ]);
+  }
+});
+
+test("cleanAssistantText handles fractions, inline math, and preserves USD amounts like $100", () => {
+  const raw =
+    "Mức cần dành mỗi ngày: $\\frac{3.000.000 \\text{ đ}}{30} = 100.000 \\text{ đ}$ (khoảng $120/tháng nếu quy đổi).";
+  const cleaned = cleanAssistantText(raw);
+  assert.equal(
+    cleaned,
+    "Mức cần dành mỗi ngày: 3.000.000 đ / 30 = 100.000 đ (khoảng $120/tháng nếu quy đổi).",
+  );
 });

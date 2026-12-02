@@ -25,6 +25,7 @@ import { SquirrelMascot } from "@/components/mascot/SquirrelMascot";
 import { askAssistant } from "@/lib/assistant.functions";
 import { ASSISTANT_DRAFT_KEY } from "@/lib/app-updater";
 import { buildAssistantContext } from "@/lib/assistant-context";
+import { cleanAssistantText } from "@/lib/assistant-format";
 import { totalBalance } from "@/lib/finance";
 import { formatDate, formatVnd, uid } from "@/lib/format";
 import { useFiGo } from "@/lib/store";
@@ -378,7 +379,7 @@ function AssistantPage() {
                     Phân tích từ Trợ lý FiGo
                   </span>
                   <CopyButton
-                    value={m.content}
+                    value={cleanAssistantText(m.content)}
                     label="Đã sao chép nội dung phân tích"
                     ariaLabel="Sao chép nội dung phân tích"
                   >

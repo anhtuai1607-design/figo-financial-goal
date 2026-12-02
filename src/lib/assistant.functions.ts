@@ -5,6 +5,7 @@ import { streamText } from "ai";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeGeminiModel } from "./assistant-context";
+import { cleanAssistantText } from "./assistant-format";
 
 const Input = z.object({
   context: z.string().max(20000),
@@ -39,6 +40,7 @@ NGUYÊN TẮC BẮT BUỘC:
 
 4. ĐỊNH DẠNG TRÌNH BÀY:
    - Tổ chức câu trả lời thành các phần rõ ràng với tiêu đề \`### Tiêu đề phần\`, gạch đầu dòng \`-\` hoặc bước đánh số \`1.\`, **in đậm** các con số quan trọng.
+   - **TUYỆT ĐỐI KHÔNG** dùng cú pháp LaTeX hay ký hiệu công thức toán (\`$$...$$\`, \`$...$\`, \`\\[...\\]\`, \`\\(...\\)\`, \`\\text{...}\`, \`\\mathbf{...}\`, \`\\frac{...}{...}\`). Mọi phép tính viết trực tiếp bằng tiếng Việt dễ đọc, ví dụ: \`Mục tiêu tiết kiệm (3.000.000 đ) − Thặng dư hiện tại (0 đ) = **3.000.000 đ**\`.
    - Trả lời đầy đủ, sâu sắc và thực tiễn; KHÔNG tóm cụt thành 1 câu chung chung.`;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -128,7 +130,7 @@ async function askWithGemini(
           systemInstruction: `${SYSTEM}\n\nDỮ LIỆU SỔ THU CHI HIỆN TẠI:\n${context}`,
         },
       });
-      const text = response.text?.trim() ?? "";
+      const text = cleanAssistantText(response.text?.trim() ?? "");
       if (text) return text;
       throw new Error("Empty Gemini response");
     } catch (err) {
@@ -193,7 +195,7 @@ export const askAssistant = createServerFn({ method: "POST" })
         system: `${SYSTEM}\n\nDỮ LIỆU SỔ THU CHI HIỆN TẠI:\n${data.context}`,
         messages: data.messages,
       });
-      const text = (await result.text).trim();
+      const text = cleanAssistantText((await result.text).trim());
       return { text, error: text ? null : "Trợ lý chưa trả lời được, thử lại sau." };
     } catch (err) {
       console.error("[assistant] OpenAI-compatible error:", err);

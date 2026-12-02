@@ -19,6 +19,13 @@ function renderRuns(runs: InlineRun[]) {
         </span>
       );
     }
+    if (r.type === "italic") {
+      return (
+        <em key={idx} className="italic text-foreground/85">
+          {r.value}
+        </em>
+      );
+    }
     return <span key={idx}>{r.value}</span>;
   });
 }
