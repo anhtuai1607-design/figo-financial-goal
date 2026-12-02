@@ -29,15 +29,65 @@ const DEPRECATED_GEMINI_MODELS = new Set([
 ]);
 
 const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+const LITE_GEMINI_MODEL = "gemini-3.1-flash-lite";
+
+export const FREE_TIER_GEMINI_MODELS = new Set([DEFAULT_GEMINI_MODEL, LITE_GEMINI_MODEL]);
+
+export function isFreeTierGeminiModel(model: string): boolean {
+  return FREE_TIER_GEMINI_MODELS.has(
+    model
+      .replace(/^models\//i, "")
+      .trim()
+      .toLowerCase(),
+  );
+}
 
 export function sanitizeGeminiModel(raw?: string): string {
   const candidate = raw?.trim();
   if (!candidate) return DEFAULT_GEMINI_MODEL;
-  const bare = candidate.replace(/^models\//i, "");
-  if (DEPRECATED_GEMINI_MODELS.has(bare.toLowerCase())) {
+  const bare = candidate.replace(/^models\//i, "").trim();
+  if (!/^gemini-/i.test(bare) || DEPRECATED_GEMINI_MODELS.has(bare.toLowerCase())) {
     return DEFAULT_GEMINI_MODEL;
   }
   return bare;
+}
+
+export interface GeminiAttempt {
+  model: string;
+  useSearch: boolean;
+}
+
+export function buildGeminiAttemptPlan(
+  preferredModel: string,
+  wantsSearch: boolean,
+): GeminiAttempt[] {
+  const primary = sanitizeGeminiModel(preferredModel);
+  const candidates: GeminiAttempt[] = [];
+  const seen = new Set<string>();
+
+  const push = (model: string, useSearch: boolean) => {
+    const key = `${model}|${useSearch ? "search" : "plain"}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push({ model, useSearch });
+  };
+
+  if (wantsSearch) {
+    push(primary, true);
+    if (!isFreeTierGeminiModel(primary)) {
+      push(DEFAULT_GEMINI_MODEL, true);
+    } else {
+      push(primary, false);
+    }
+    push(DEFAULT_GEMINI_MODEL, false);
+    push(LITE_GEMINI_MODEL, false);
+  } else {
+    push(primary, false);
+    push(DEFAULT_GEMINI_MODEL, false);
+    push(LITE_GEMINI_MODEL, false);
+  }
+
+  return candidates;
 }
 
 export type AssistantQueryMode = "personal_finance" | "product_or_realtime" | "hybrid" | "general";

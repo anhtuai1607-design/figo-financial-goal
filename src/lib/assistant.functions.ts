@@ -6,7 +6,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   buildAssistantSystemInstruction,
+  buildGeminiAttemptPlan,
   classifyAssistantQuery,
+  isFreeTierGeminiModel,
   sanitizeGeminiModel,
 } from "./assistant-context";
 import { cleanAssistantText } from "./assistant-format";
@@ -22,10 +24,6 @@ const Input = z.object({
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function isRetryableStatus(status?: number): boolean {
-  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
-}
-
 function extractStatus(err: unknown): number | undefined {
   if (!err || typeof err !== "object") return undefined;
   const obj = err as { status?: number; statusCode?: number; code?: number };
@@ -33,7 +31,7 @@ function extractStatus(err: unknown): number | undefined {
   if (typeof obj.statusCode === "number") return obj.statusCode;
   if (typeof obj.code === "number") return obj.code;
   const msg = err instanceof Error ? err.message : String(err);
-  if (/\b429\b|RESOURCE_EXHAUSTED/i.test(msg)) return 429;
+  if (/\b429\b|RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(msg)) return 429;
   if (/\b403\b|PERMISSION_DENIED/i.test(msg)) return 403;
   if (/\b401\b|UNAUTHORIZED/i.test(msg)) return 401;
   if (/\b400\b|API_KEY_INVALID|INVALID_ARGUMENT/i.test(msg)) return 400;
@@ -46,8 +44,8 @@ function mapAiError(err: unknown, usedPaidModel: boolean): string {
   const msg = err instanceof Error ? err.message : String(err);
   if (status === 429) {
     return usedPaidModel
-      ? "Đã chạm giới hạn lượt gọi Gemini (429). Vui lòng kiểm tra gói thanh toán trong Settings > Secrets hoặc thử lại sau ít phút."
-      : "Trợ lý AI đang nhận nhiều yêu cầu (429), vui lòng thử lại sau ít phút.";
+      ? "Model Gemini đang cấu hình yêu cầu gói trả phí hoặc đã hết hạn mức (429). Hãy xoá biến GEMINI_MODEL/AI_MODEL hoặc kiểm tra gói thanh toán trong Settings > Secrets."
+      : "API Gemini miễn phí đang chạm giới hạn tốc độ hoặc hạn mức trong ngày (429). Vui lòng đợi khoảng 1 phút rồi thử lại, hoặc gắn key trả phí trong Settings > Secrets để tăng hạn mức.";
   }
   if (
     status === 401 ||
@@ -99,7 +97,8 @@ async function askWithGemini(
   modelName: string,
   systemInstruction: string,
   messages: Array<{ role: "user" | "assistant"; content: string }>,
-): Promise<{ text: string; sources: ChatSource[] }> {
+  wantsSearch: boolean,
+): Promise<{ text: string; sources: ChatSource[]; modelUsed: string }> {
   const ai = new GoogleGenAI({
     apiKey,
     httpOptions: {
@@ -109,54 +108,75 @@ async function askWithGemini(
     },
   });
 
-  const model = sanitizeGeminiModel(modelName);
+  const plan = buildGeminiAttemptPlan(modelName, wantsSearch);
   const contents = messages.map((m) => ({
     role: m.role === "assistant" ? ("model" as const) : ("user" as const),
     parts: [{ text: m.content }],
   }));
 
-  const delays = [0, 600, 1400];
   let lastError: unknown;
-  let useGoogleSearch = true;
+  let lastModel = plan[0]?.model ?? "gemini-4-hydrogen";
 
-  for (let attempt = 0; attempt < delays.length; attempt++) {
-    const delay = delays[attempt] ?? 0;
-    if (delay > 0) await sleep(delay);
+  for (let i = 0; i < plan.length; i++) {
+    const attempt = plan[i]!;
+    lastModel = attempt.model;
+    const isLastAttempt = i === plan.length - 1;
+
     try {
       const response = await ai.models.generateContent({
-        model,
+        model: attempt.model,
         contents,
         config: {
           systemInstruction,
-          ...(useGoogleSearch ? { tools: [{ googleSearch: {} }] } : {}),
+          ...(attempt.useSearch ? { tools: [{ googleSearch: {} }] } : {}),
         },
       });
       const text = cleanAssistantText(response.text?.trim() ?? "");
       if (text) {
-        return { text, sources: extractGroundingSources(response) };
+        return {
+          text,
+          sources: attempt.useSearch ? extractGroundingSources(response) : [],
+          modelUsed: attempt.model,
+        };
       }
       throw new Error("Empty Gemini response");
     } catch (err) {
       lastError = err;
       const status = extractStatus(err);
       const errMsg = err instanceof Error ? err.message : String(err);
-      // Nếu endpoint không hỗ trợ Google Search tool (400 về tool/search), thử lại không kèm tool
+
+      // Auth/key invalid errors will not be fixed by switching models
       if (
-        useGoogleSearch &&
-        status === 400 &&
-        !/API_KEY_INVALID|API key not valid/i.test(errMsg) &&
-        /(tool|search|grounding)/i.test(errMsg)
+        status === 401 ||
+        status === 403 ||
+        /API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(errMsg)
       ) {
-        useGoogleSearch = false;
-        continue;
-      }
-      if (!isRetryableStatus(status) || attempt === delays.length - 1) {
         throw err;
+      }
+
+      // On transient 5xx or final free-tier 429, wait briefly once before final retry/fail
+      if (isLastAttempt && (status === 429 || (status !== undefined && status >= 500))) {
+        await sleep(1200);
+        try {
+          const retryRes = await ai.models.generateContent({
+            model: attempt.model,
+            contents,
+            config: { systemInstruction },
+          });
+          const retryText = cleanAssistantText(retryRes.text?.trim() ?? "");
+          if (retryText) {
+            return { text: retryText, sources: [], modelUsed: attempt.model };
+          }
+        } catch (retryErr) {
+          lastError = retryErr;
+        }
       }
     }
   }
 
-  throw lastError ?? new Error("Gemini request failed");
+  const wrapped = lastError instanceof Error ? lastError : new Error(String(lastError));
+  (wrapped as Error & { finalModel?: string }).finalModel = lastModel;
+  throw wrapped;
 }
 
 export const askAssistant = createServerFn({ method: "POST" })
@@ -167,6 +187,7 @@ export const askAssistant = createServerFn({ method: "POST" })
       [...data.messages].reverse().find((m) => m.role === "user")?.content ?? "";
     const mode = classifyAssistantQuery(lastUserQuery);
     const systemInstruction = buildAssistantSystemInstruction(mode, data.context);
+    const wantsSearch = mode !== "personal_finance";
 
     const geminiEnvKey = cleanEnvSecret(process.env["GEMINI_API_KEY"]);
     const genericKey = cleanEnvSecret(process.env["AI_API_KEY"]);
@@ -183,14 +204,14 @@ export const askAssistant = createServerFn({ method: "POST" })
     const effectiveGeminiKey = geminiEnvKey || (genericLooksLikeGemini ? genericKey : "");
 
     if (effectiveGeminiKey) {
-      const model = sanitizeGeminiModel(envModel);
-      const isPaid = model !== "gemini-4-hydrogen" && model !== "gemini-3.1-flash-lite";
+      const preferredModel = sanitizeGeminiModel(envModel);
       try {
         const result = await askWithGemini(
           effectiveGeminiKey,
-          model,
+          preferredModel,
           systemInstruction,
           data.messages,
+          wantsSearch,
         );
         return {
           text: result.text,
@@ -198,8 +219,10 @@ export const askAssistant = createServerFn({ method: "POST" })
           error: result.text ? null : "Trợ lý chưa trả lời được, thử lại sau.",
         };
       } catch (err) {
-        console.error("[assistant] Gemini error:", err);
-        return { text: "", sources: [] as ChatSource[], error: mapAiError(err, isPaid) };
+        const finalModel = (err as { finalModel?: string } | null)?.finalModel ?? preferredModel;
+        const usedPaidModel = !isFreeTierGeminiModel(finalModel);
+        console.error(`[assistant] Gemini error (model=${finalModel}):`, err);
+        return { text: "", sources: [] as ChatSource[], error: mapAiError(err, usedPaidModel) };
       }
     }
 

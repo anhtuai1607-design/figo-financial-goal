@@ -3,18 +3,44 @@ import assert from "node:assert/strict";
 import {
   buildAssistantContext,
   buildAssistantSystemInstruction,
+  buildGeminiAttemptPlan,
   classifyAssistantQuery,
+  isFreeTierGeminiModel,
   sanitizeGeminiModel,
 } from "./assistant-context";
 
-test("sanitizeGeminiModel rejects deprecated models and maps to gemini-4-hydrogen", () => {
+test("sanitizeGeminiModel rejects deprecated and non-Gemini models and maps to gemini-4-hydrogen", () => {
   assert.equal(sanitizeGeminiModel(undefined), "gemini-4-hydrogen");
   assert.equal(sanitizeGeminiModel(""), "gemini-4-hydrogen");
+  assert.equal(sanitizeGeminiModel("gpt-4o-mini"), "gemini-4-hydrogen");
   assert.equal(sanitizeGeminiModel("gemini-1.5-flash"), "gemini-4-hydrogen");
   assert.equal(sanitizeGeminiModel("models/gemini-2.0-flash"), "gemini-4-hydrogen");
   assert.equal(sanitizeGeminiModel("gemini-pro"), "gemini-4-hydrogen");
   assert.equal(sanitizeGeminiModel("models/gemini-4-hydrogen"), "gemini-4-hydrogen");
   assert.equal(sanitizeGeminiModel("gemini-4-neon"), "gemini-4-neon");
+  assert.equal(isFreeTierGeminiModel("gemini-4-hydrogen"), true);
+  assert.equal(isFreeTierGeminiModel("gemini-3.1-flash-lite"), true);
+  assert.equal(isFreeTierGeminiModel("gemini-4-neon"), false);
+});
+
+test("buildGeminiAttemptPlan steps down cleanly from paid/search to free-tier models", () => {
+  assert.deepEqual(buildGeminiAttemptPlan("gemini-4-neon", true), [
+    { model: "gemini-4-neon", useSearch: true },
+    { model: "gemini-4-hydrogen", useSearch: true },
+    { model: "gemini-4-hydrogen", useSearch: false },
+    { model: "gemini-3.1-flash-lite", useSearch: false },
+  ]);
+
+  assert.deepEqual(buildGeminiAttemptPlan("gemini-4-hydrogen", true), [
+    { model: "gemini-4-hydrogen", useSearch: true },
+    { model: "gemini-4-hydrogen", useSearch: false },
+    { model: "gemini-3.1-flash-lite", useSearch: false },
+  ]);
+
+  assert.deepEqual(buildGeminiAttemptPlan("gemini-4-hydrogen", false), [
+    { model: "gemini-4-hydrogen", useSearch: false },
+    { model: "gemini-3.1-flash-lite", useSearch: false },
+  ]);
 });
 
 test("classifyAssistantQuery routes conceptual, product/realtime, personal, and hybrid queries accurately", () => {
