@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { toast } from "sonner";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import addBold from "@iconify-icons/solar/add-bold";
 import billListBold from "@iconify-icons/solar/bill-list-bold";
 import billListLinear from "@iconify-icons/solar/bill-list-linear";
@@ -31,6 +31,7 @@ import { clearSessionUserArtifacts } from "@/lib/seamless-reload";
 import { computeLoggingStreak } from "@/lib/finance";
 import { useFiGo } from "@/lib/store";
 import { useUI } from "@/lib/ui-store";
+import { useMobileViewport } from "@/lib/mobile-viewport";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { TransactionSheet } from "@/components/transactions/TransactionSheet";
@@ -42,6 +43,7 @@ import {
   SquirrelCompanion,
 } from "@/components/mascot/SquirrelCompanion";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AccountMenu, NotificationBell } from "./TopBar";
 
 const NAV = [
@@ -70,8 +72,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
+  const { keyboardOpen } = useMobileViewport();
 
-  const { streak, loggedToday } = computeLoggingStreak(txs);
+  const { streak, loggedToday } = useMemo(() => computeLoggingStreak(txs), [txs]);
+  const isAssistantRoute = pathname === "/assistant";
 
   async function signOut() {
     await flushCloudSync();
@@ -85,10 +89,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   if (pathname.startsWith("/auth"))
-    return <div className="min-h-dvh overflow-x-clip">{children}</div>;
+    return <div className="min-h-dvh w-full max-w-full overflow-x-clip">{children}</div>;
 
   return (
-    <div className="min-h-dvh overflow-x-clip lg:flex">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip lg:flex">
       {/* Desktop sidebar */}
       <aside className="relative sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-emerald-500/15 bg-sidebar p-5 lg:flex">
         <span
@@ -228,15 +232,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile & iPad header */}
-        {/* iPhone 15+: center column stays empty so the Dynamic Island never covers content */}
-        <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/92 px-3 pb-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-[0_6px_24px_-14px_rgba(5,150,105,0.16)] backdrop-blur-md sm:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] sm:px-4 lg:hidden">
+        {/* Mobile & iPad fixed header — strictly inset-x-0 and keeps Dynamic Island center gap empty */}
+        <header className="fixed inset-x-0 top-0 z-30 grid w-full grid-cols-[minmax(0,1fr)_6.25rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/96 px-3 pb-2.5 pt-[max(env(safe-area-inset-top),0.65rem)] shadow-[0_4px_18px_-12px_rgba(5,150,105,0.16)] sm:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] sm:px-4 lg:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <Logo size={26} />
             <span className="truncate text-base font-bold tracking-tight">FiGo</span>
           </div>
-          <div aria-hidden className="h-9" />
-          <div className="flex items-center justify-end gap-1 sm:gap-1.5">
+          <div aria-hidden className="h-8" />
+          <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-1.5">
             <Link
               to="/guide"
               aria-label="Hướng dẫn"
@@ -252,7 +255,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 icon={pathname === "/guide" ? book2Bold : book2Linear}
                 className="size-4 shrink-0"
               />
-              <span className="hidden sm:inline whitespace-nowrap">Hướng dẫn</span>
+              <span className="hidden whitespace-nowrap sm:inline">Hướng dẫn</span>
             </Link>
             {hydrated && <MobileSquirrelTrigger />}
             <NotificationBell />
@@ -261,7 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {/* Desktop top menu bar */}
-        <header className="sticky top-0 z-30 hidden h-15 items-center justify-between gap-6 border-b border-emerald-500/15 bg-background/88 px-8 shadow-[0_6px_24px_-18px_rgba(5,150,105,0.2)] backdrop-blur-xl lg:flex">
+        <header className="sticky top-0 z-30 hidden h-15 items-center justify-between gap-6 border-b border-emerald-500/15 bg-background/95 px-8 shadow-[0_6px_24px_-18px_rgba(5,150,105,0.2)] lg:flex">
           <nav
             aria-label="Thanh điều hướng nhanh"
             className="flex min-w-0 items-center gap-1 text-[13px] font-medium"
@@ -311,43 +314,42 @@ export function AppShell({ children }: { children: ReactNode }) {
             <AccountMenu />
           </div>
         </header>
-        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-4 pt-3 safe-bottom lg:px-8 lg:pb-12 lg:pt-2">
-          <AnimatePresence initial={false}>
-            <motion.div
-              key={pathname}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
+        <main
+          className={cn(
+            "mx-auto w-full min-w-0 max-w-6xl flex-1",
+            isAssistantRoute
+              ? "px-2.5 pt-[calc(env(safe-area-inset-top,0px)+3.85rem)] pb-2 sm:px-4 lg:px-8 lg:pb-3 lg:pt-2"
+              : "px-4 pb-4 pt-[calc(env(safe-area-inset-top,0px)+4.1rem)] safe-bottom lg:px-8 lg:pb-12 lg:pt-2",
+          )}
+        >
+          {children}
         </main>
       </div>
 
-      {/* Mobile & iPad bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden">
-        <div className="relative mx-auto grid max-w-lg grid-cols-5 items-center rounded-2xl border border-emerald-500/20 bg-card/94 px-1 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_14px_38px_-14px_rgba(5,150,105,0.28)] backdrop-blur-md dark:border-emerald-400/20 dark:bg-card/92 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_-14px_rgba(0,0,0,0.7)]">
-          {NAV.slice(0, 2).map((n) => (
-            <NavItem key={n.to} {...n} active={pathname === n.to} />
-          ))}
-          <motion.button
-            type="button"
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.9 }}
-            onClick={() => openTxSheet()}
-            aria-label="Thêm giao dịch"
-            className="luxury-sheen mx-auto flex size-11 items-center justify-center rounded-xl border border-amber-200/40 bg-gradient-to-br from-emerald-500 via-primary to-teal-600 text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_6px_18px_-4px_rgba(5,150,105,0.55),0_0_0_3px_rgba(16,185,129,0.14)]"
-          >
-            <SolarIcon icon={addBold} className="size-5" />
-          </motion.button>
-          {[NAV[3], NAV[5]].map((n) => (
-            <NavItem key={n.to} {...n} active={pathname === n.to} />
-          ))}
-        </div>
-      </nav>
+      {/* Mobile & iPad bottom nav: hidden automatically when soft keyboard is open */}
+      {!keyboardOpen && (
+        <nav className="fixed inset-x-0 bottom-0 z-40 w-full px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden">
+          <div className="relative mx-auto grid max-w-lg grid-cols-5 items-center rounded-2xl border border-emerald-500/20 bg-card/98 px-1 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_32px_-12px_rgba(5,150,105,0.24)] dark:border-emerald-400/20 dark:bg-card/96 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_14px_34px_-12px_rgba(0,0,0,0.65)]">
+            {NAV.slice(0, 2).map((n) => (
+              <NavItem key={n.to} {...n} active={pathname === n.to} />
+            ))}
+            <button
+              type="button"
+              onClick={() => openTxSheet()}
+              aria-label="Thêm giao dịch"
+              className="tactile luxury-sheen mx-auto flex size-11 items-center justify-center rounded-xl border border-amber-200/40 bg-gradient-to-br from-emerald-500 via-primary to-teal-600 text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_6px_18px_-4px_rgba(5,150,105,0.55),0_0_0_3px_rgba(16,185,129,0.14)]"
+            >
+              <SolarIcon icon={addBold} className="size-5" />
+            </button>
+            {[NAV[3], NAV[5]].map((n) => (
+              <NavItem key={n.to} {...n} active={pathname === n.to} />
+            ))}
+          </div>
+        </nav>
+      )}
 
       <TransactionSheet />
+      <ConfirmDialog />
       <SessionGuard />
       {hydrated && <BillReminderWatcher />}
       {hydrated && <SquirrelCompanion />}

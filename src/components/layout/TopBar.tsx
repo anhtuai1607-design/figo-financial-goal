@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import bellBingBold from "@iconify-icons/solar/bell-bing-bold";
 import bellLinear from "@iconify-icons/solar/bell-linear";
@@ -46,54 +46,56 @@ function useNotifications() {
   const budgets = useFiGo((s) => s.budgets);
   const goals = useFiGo((s) => s.goals);
   const txs = useFiGo((s) => s.transactions);
-  const items: {
-    id: string;
-    kind: "bill" | "budget" | "goal";
-    title: string;
-    detail: string;
-    billId?: string;
-    danger?: boolean;
-  }[] = [];
-  for (const a of billAlerts(bills)) {
-    items.push({
-      id: "b" + a.bill.id,
-      kind: "bill",
-      billId: a.bill.id,
-      danger: a.overdue,
-      title: a.bill.name,
-      detail: `${formatVnd(a.bill.amount)} · ${a.overdue ? `quá hạn ${-a.daysLeft} ngày` : a.daysLeft === 0 ? "đến hạn hôm nay" : `còn ${a.daysLeft} ngày (${format(a.due, "dd/MM")})`}`,
-    });
-  }
-  for (const b of activeBudgets(budgets)) {
-    const p = budgetProgress(b, txs);
-    if (p.status === "safe") continue;
-    const name = b.categoryId === "all" ? "Toàn bộ chi tiêu" : getCategory(b.categoryId).name;
-    items.push({
-      id: "g" + b.id,
-      kind: "budget",
-      danger: p.status === "over",
-      title: `Ngân sách ${name}`,
-      detail:
-        p.status === "over"
-          ? `Đã vượt hạn mức (${Math.round(p.pct)}%)`
-          : `Đã dùng ${Math.round(p.pct)}% hạn mức`,
-    });
-  }
-  for (const g of goals) {
-    const s = goalStats(g);
-    if (!s.done && s.daysLeft <= 30)
+  return useMemo(() => {
+    const items: {
+      id: string;
+      kind: "bill" | "budget" | "goal";
+      title: string;
+      detail: string;
+      billId?: string;
+      danger?: boolean;
+    }[] = [];
+    for (const a of billAlerts(bills)) {
       items.push({
-        id: "o" + g.id,
-        kind: "goal",
-        danger: s.daysLeft < 0,
-        title: g.name,
-        detail:
-          s.daysLeft < 0
-            ? "Đã quá hạn mục tiêu"
-            : `Còn ${s.daysLeft} ngày, thiếu ${formatVnd(s.remaining)}`,
+        id: "b" + a.bill.id,
+        kind: "bill",
+        billId: a.bill.id,
+        danger: a.overdue,
+        title: a.bill.name,
+        detail: `${formatVnd(a.bill.amount)} · ${a.overdue ? `quá hạn ${-a.daysLeft} ngày` : a.daysLeft === 0 ? "đến hạn hôm nay" : `còn ${a.daysLeft} ngày (${format(a.due, "dd/MM")})`}`,
       });
-  }
-  return items;
+    }
+    for (const b of activeBudgets(budgets)) {
+      const p = budgetProgress(b, txs);
+      if (p.status === "safe") continue;
+      const name = b.categoryId === "all" ? "Toàn bộ chi tiêu" : getCategory(b.categoryId).name;
+      items.push({
+        id: "g" + b.id,
+        kind: "budget",
+        danger: p.status === "over",
+        title: `Ngân sách ${name}`,
+        detail:
+          p.status === "over"
+            ? `Đã vượt hạn mức (${Math.round(p.pct)}%)`
+            : `Đã dùng ${Math.round(p.pct)}% hạn mức`,
+      });
+    }
+    for (const g of goals) {
+      const s = goalStats(g);
+      if (!s.done && s.daysLeft <= 30)
+        items.push({
+          id: "o" + g.id,
+          kind: "goal",
+          danger: s.daysLeft < 0,
+          title: g.name,
+          detail:
+            s.daysLeft < 0
+              ? "Đã quá hạn mục tiêu"
+              : `Còn ${s.daysLeft} ngày, thiếu ${formatVnd(s.remaining)}`,
+        });
+    }
+    return items;
+  }, [bills, budgets, goals, txs]);
 }
 
 export function NotificationBell() {
@@ -199,7 +201,9 @@ export function AccountMenu() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    let alive = true;
     supabase.auth.getUser().then(({ data }) => {
+      if (!alive) return;
       setEmail(data.user?.email ?? "");
       if (data.user)
         supabase
@@ -208,10 +212,14 @@ export function AccountMenu() {
           .eq("id", data.user.id)
           .maybeSingle()
           .then(({ data: p }) => {
+            if (!alive) return;
             setPhone(p?.phone ?? "");
             setBirthYear(p?.birth_year ? String(p.birth_year) : "");
           });
     });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   async function signOut() {

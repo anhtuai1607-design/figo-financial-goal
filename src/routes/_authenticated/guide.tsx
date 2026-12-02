@@ -282,7 +282,7 @@ function GuidePage() {
       >
         <span
           aria-hidden
-          className="animate-aurora pointer-events-none absolute -right-12 -top-14 size-56 rounded-full bg-emerald-200/20 blur-2xl"
+          className="pointer-events-none absolute -right-12 -top-14 size-56 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.22),transparent_70%)]"
         />
         <span
           aria-hidden
@@ -290,7 +290,7 @@ function GuidePage() {
         />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
-            <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md">
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
               <SquirrelMascot mood="encourage" size={50} />
             </div>
             <div className="min-w-0">
@@ -312,7 +312,7 @@ function GuidePage() {
             <Button
               asChild
               variant="outline"
-              className="border-white/30 bg-white/15 text-white backdrop-blur-sm hover:border-white/50 hover:bg-white/25 hover:text-white"
+              className="border-white/30 bg-white/15 text-white hover:border-white/50 hover:bg-white/25 hover:text-white"
             >
               <Link to="/settings">
                 <SolarIcon icon={settingsBold} className="size-4" /> Tạo nguồn tiền

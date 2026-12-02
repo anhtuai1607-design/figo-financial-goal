@@ -1,5 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent, type PointerEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { AlertCircle, Check, Eye, EyeOff, Loader2 } from "lucide-react";
@@ -130,6 +137,13 @@ function AuthPage() {
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [gLoading, setGLoading] = useState(false);
   const [kbOpen, setKbOpen] = useState(false);
+  const navTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+    };
+  }, []);
 
   // Bàn phím iPhone hiện lên làm khung nhìn thấp đi: ẩn hình hoạ để dồn chỗ cho form.
   useEffect(() => {
@@ -239,7 +253,7 @@ function AuthPage() {
             .eq("id", data.session.user.id);
           flashMood("happy");
           toast.success(`Chào mừng ${name.trim()} đến với FiGo!`);
-          window.setTimeout(() => navigate({ to: "/", replace: true }), 650);
+          navTimerRef.current = window.setTimeout(() => navigate({ to: "/", replace: true }), 650);
           return;
         }
         toast.success("Đăng ký thành công, hãy đăng nhập");
@@ -250,7 +264,7 @@ function AuthPage() {
       if (error) throw error;
       flashMood("happy");
       toast.success("Đăng nhập thành công");
-      window.setTimeout(() => navigate({ to: "/", replace: true }), 650);
+      navTimerRef.current = window.setTimeout(() => navigate({ to: "/", replace: true }), 650);
     } catch (err) {
       const message = viError((err as Error).message);
       setServerErr({
@@ -327,18 +341,7 @@ function AuthPage() {
   const googleCls = mode === "up" ? "hidden lg:flex" : "flex";
 
   return (
-    <div className="relative flex min-h-dvh flex-col gap-3 overflow-x-clip overflow-y-auto bg-[radial-gradient(70%_45%_at_92%_4%,rgba(16,185,129,0.13),transparent_62%),radial-gradient(50%_38%_at_6%_94%,rgba(217,119,6,0.085),transparent_60%)] p-3 pb-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-5 lg:grid lg:h-auto lg:min-h-dvh lg:grid-cols-[1.16fr_0.94fr] lg:gap-8 lg:overflow-visible lg:p-4">
-      {/* Subtle GPU Ambient Luxury Orbs */}
-      <span
-        aria-hidden
-        className="animate-aurora pointer-events-none fixed -right-24 -top-24 size-80 rounded-full bg-emerald-400/15 blur-3xl lg:size-[28rem]"
-      />
-      <span
-        aria-hidden
-        className="animate-aurora pointer-events-none fixed -bottom-24 -left-20 size-72 rounded-full bg-amber-300/12 blur-3xl"
-        style={{ animationDelay: "-5s" }}
-      />
-
+    <div className="relative flex min-h-dvh flex-col gap-3 overflow-x-clip overflow-y-auto bg-[radial-gradient(70%_45%_at_92%_4%,rgba(16,185,129,0.14),transparent_62%),radial-gradient(50%_38%_at_6%_94%,rgba(217,119,6,0.09),transparent_60%)] p-3 pb-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-5 lg:grid lg:h-auto lg:min-h-dvh lg:grid-cols-[1.16fr_0.94fr] lg:gap-8 lg:overflow-visible lg:p-4">
       {/* Unified Emerald-Champagne Luxury Showcase (Desktop full-height + Mobile/iPad seamless card with embedded Netflix reel) */}
       <div
         onPointerMove={onMove}
@@ -379,7 +382,7 @@ function AuthPage() {
         <div className="absolute inset-0 hidden lg:block">
           <SquirrelScene mood={mood} px={pointer.x} py={pointer.y} />
         </div>
-        <span className="pointer-events-none absolute left-0 top-0 hidden rounded-br-2xl border-b border-r border-white/20 bg-emerald-950/50 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-100/95 backdrop-blur-md lg:block">
+        <span className="pointer-events-none absolute left-0 top-0 hidden rounded-br-2xl border-b border-r border-white/20 bg-emerald-950/65 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-100/95 lg:block">
           QUẢN LÝ TÀI CHÍNH CÁ NHÂN
         </span>
         <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-emerald-950/96 via-emerald-950/82 to-transparent px-7 pb-6 pt-20 text-white lg:block">
@@ -400,7 +403,7 @@ function AuthPage() {
       </div>
 
       <div className="relative flex flex-auto items-center py-0.5 lg:max-h-[calc(100dvh-2rem)] lg:flex-none lg:items-stretch lg:overflow-y-auto lg:px-6 lg:py-2">
-        <div className="relative mx-auto w-full max-w-[26rem] rounded-3xl border border-emerald-500/20 bg-card/92 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_24px_56px_-22px_rgba(5,150,105,0.24),0_8px_24px_-12px_rgba(217,119,6,0.12)] backdrop-blur-2xl dark:border-emerald-400/20 dark:bg-card/88 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_56px_-20px_rgba(0,0,0,0.68)] sm:p-6 lg:m-auto lg:p-7">
+        <div className="relative mx-auto w-full max-w-[26rem] rounded-3xl border border-emerald-500/20 bg-card/98 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_20px_48px_-20px_rgba(5,150,105,0.22),0_8px_24px_-12px_rgba(217,119,6,0.12)] dark:border-emerald-400/20 dark:bg-card/96 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_48px_-20px_rgba(0,0,0,0.68)] sm:p-6 lg:m-auto lg:p-7">
           <span
             aria-hidden
             className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/65 to-transparent"

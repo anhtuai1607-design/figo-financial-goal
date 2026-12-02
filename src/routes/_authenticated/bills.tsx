@@ -70,6 +70,7 @@ function BillsPage() {
   const remove = useFiGo((s) => s.removeBill);
   const toggle = useFiGo((s) => s.toggleBillPaid);
   const triggerMascot = useUI((s) => s.triggerMascot);
+  const requestConfirm = useUI((s) => s.requestConfirm);
 
   const today = new Date();
   const nowKey = mkOf(today);
@@ -201,24 +202,27 @@ function BillsPage() {
       pay(bill, mk, true);
     }
   };
-  const deleteForever = (bill: Bill) => {
-    if (
-      !window.confirm(
-        `Xoá vĩnh viễn "${bill.name}"? Lịch nhắc tương lai của khoản này sẽ không còn.`,
-      )
-    )
-      return;
+  const deleteForever = async (bill: Bill) => {
+    const ok = await requestConfirm({
+      title: `Xoá vĩnh viễn "${bill.name}"?`,
+      description: "Lịch nhắc tương lai của khoản này sẽ không còn.",
+      confirmLabel: "Xoá vĩnh viễn",
+      destructive: true,
+    });
+    if (!ok) return;
     remove(bill.id);
     toast.success("Đã xoá vĩnh viễn hoá đơn.");
   };
-  const handleEmptyTrash = () => {
+  const handleEmptyTrash = async () => {
     if (trashBills.length === 0) return;
-    if (
-      !window.confirm(
-        `Dọn sạch ${trashBills.length} hoá đơn trong Thùng rác? Lịch nhắc của các hoá đơn này sẽ bị xoá hẳn (giao dịch đã chi trong Sổ thu chi vẫn được giữ nguyên).`,
-      )
-    )
-      return;
+    const ok = await requestConfirm({
+      title: `Dọn sạch ${trashBills.length} hoá đơn trong Thùng rác?`,
+      description:
+        "Lịch nhắc của các hoá đơn này sẽ bị xoá hẳn (giao dịch đã chi trong Sổ thu chi vẫn được giữ nguyên).",
+      confirmLabel: "Dọn sạch thùng rác",
+      destructive: true,
+    });
+    if (!ok) return;
     emptyTrash(trashBills.map((b) => b.id));
     toast.success("Đã dọn sạch Thùng rác.");
   };

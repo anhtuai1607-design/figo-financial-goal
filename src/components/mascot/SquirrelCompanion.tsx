@@ -504,7 +504,7 @@ export function SquirrelCompanion() {
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-2xl border bg-card/95 px-3 py-2 shadow-lg backdrop-blur-md",
+              "pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-2xl border bg-card px-3 py-2 shadow-lg",
               mascotEvent.mood === "warn" ? "border-amber-500/45" : "border-primary/30",
             )}
           >

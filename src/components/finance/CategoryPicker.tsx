@@ -21,6 +21,7 @@ import {
 } from "@/lib/categories";
 import { uid } from "@/lib/format";
 import { useFiGo } from "@/lib/store";
+import { useUI } from "@/lib/ui-store";
 import type { TransactionType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -42,9 +43,14 @@ export function CategoryPicker({
   const setCustom = useFiGo((s) => s.setCustomCats);
   const hidden = useFiGo((s) => s.hiddenCategories);
   const setHidden = useFiGo((s) => s.setHiddenCats);
+  const requestConfirm = useUI((s) => s.requestConfirm);
   const [manage, setManage] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const categories = useMemo(() => categoriesByType(type), [type, custom, hidden]);
+  const categories = useMemo(() => {
+    void custom;
+    void hidden;
+    return categoriesByType(type);
+  }, [type, custom, hidden]);
 
   const save = () => {
     if (!editor) return;
@@ -78,22 +84,24 @@ export function CategoryPicker({
     setEditor(null);
     toast.success(editor.id ? "Đã cập nhật danh mục." : "Đã thêm danh mục mới.");
   };
-  const del = () => {
+  const del = async () => {
     if (!editor?.id) return;
-    const builtin = CATEGORIES.some((x) => x.id === editor.id);
-    if (
-      !window.confirm(
-        builtin
-          ? `Xoá danh mục "${editor.name}" khỏi danh sách? Các giao dịch cũ đã ghi với danh mục này vẫn được giữ nguyên.`
-          : `Xoá danh mục "${editor.name}"? Các giao dịch cũ với danh mục này sẽ chuyển thành "Chi khác".`,
-      )
-    )
-      return;
-    if (builtin) setHidden([...hidden, editor.id]);
-    setCustom(custom.filter((c) => c.id !== editor.id));
-    if (value === editor.id)
+    const targetId = editor.id;
+    const targetName = editor.name;
+    const builtin = CATEGORIES.some((x) => x.id === targetId);
+    const ok = await requestConfirm({
+      title: `Xoá danh mục "${targetName}"?`,
+      description: builtin
+        ? "Các giao dịch cũ đã ghi với danh mục này vẫn được giữ nguyên."
+        : 'Các giao dịch cũ với danh mục này sẽ chuyển thành "Chi khác".',
+      confirmLabel: "Xoá danh mục",
+    });
+    if (!ok) return;
+    if (builtin) setHidden([...hidden, targetId]);
+    setCustom(custom.filter((c) => c.id !== targetId));
+    if (value === targetId)
       onChange(
-        allOption?.id ?? categoriesByType(type).find((c) => c.id !== editor.id)?.id ?? "khac_chi",
+        allOption?.id ?? categoriesByType(type).find((c) => c.id !== targetId)?.id ?? "khac_chi",
       );
     setEditor(null);
   };

@@ -115,6 +115,7 @@ function Dashboard() {
   const userName = useFiGo((s) => s.userName);
   const remove = useFiGo((s) => s.removeTransaction);
   const openTx = useUI((s) => s.openTxSheet);
+  const requestConfirm = useUI((s) => s.requestConfirm);
   const [detail, setDetail] = useState<Transaction | null>(null);
 
   const totals = monthTotals(txs);
@@ -126,8 +127,14 @@ function Dashboard() {
       ? Math.max(0, Math.min(100, Math.round((totals.net / totals.income) * 100)))
       : null;
 
-  const deleteTx = (id: string) => {
-    if (!window.confirm("Xoá giao dịch này?")) return false;
+  const deleteTx = async (id: string) => {
+    const ok = await requestConfirm({
+      title: "Xoá giao dịch này?",
+      description: "Số dư tài khoản và thống kê trong tháng sẽ được tính lại tương ứng.",
+      confirmLabel: "Xoá giao dịch",
+      destructive: true,
+    });
+    if (!ok) return false;
     remove(id);
     toast.success("Đã xoá giao dịch.");
     return true;
@@ -148,7 +155,7 @@ function Dashboard() {
       >
         <span
           aria-hidden
-          className="animate-aurora pointer-events-none absolute -right-12 -top-14 size-56 rounded-full bg-emerald-200/20 blur-2xl"
+          className="pointer-events-none absolute -right-12 -top-14 size-56 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.22),transparent_70%)]"
         />
         <span
           aria-hidden
@@ -174,7 +181,7 @@ function Dashboard() {
             </div>
           </div>
           {saveRate !== null && (
-            <div className="min-w-44 rounded-xl border border-white/20 bg-white/12 px-3.5 py-2.5 backdrop-blur-sm">
+            <div className="min-w-44 rounded-xl border border-white/20 bg-white/15 px-3.5 py-2.5">
               <div className="flex items-center justify-between gap-3 text-xs">
                 <span className="text-emerald-50">Tỷ lệ giữ lại</span>
                 <strong className="font-bold tabular-nums text-white">{saveRate}%</strong>
@@ -393,8 +400,8 @@ function Dashboard() {
           setDetail(null);
           openTx({ tx: t });
         }}
-        onDelete={(t) => {
-          if (deleteTx(t.id)) setDetail(null);
+        onDelete={async (t) => {
+          if (await deleteTx(t.id)) setDetail(null);
         }}
       />
     </div>

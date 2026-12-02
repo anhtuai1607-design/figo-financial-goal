@@ -37,7 +37,16 @@ const stamp = () => new Date().toISOString().slice(0, 10);
 export function exportXlsx(txs: Transaction[], accounts: Account[]) {
   const data = rows(txs, accounts);
   const ws = XLSX.utils.json_to_sheet(data);
-  ws["!cols"] = [{ wch: 18 }, { wch: 14 }, { wch: 24 }, { wch: 16 }, { wch: 22 }, { wch: 22 }, { wch: 36 }, { wch: 10 }];
+  ws["!cols"] = [
+    { wch: 18 },
+    { wch: 14 },
+    { wch: 24 },
+    { wch: 16 },
+    { wch: 22 },
+    { wch: 22 },
+    { wch: 36 },
+    { wch: 10 },
+  ];
   // number format for amount column (D)
   const range = XLSX.utils.decode_range(ws["!ref"] ?? "A1");
   for (let r = 1; r <= range.e.r; r++) {
@@ -47,12 +56,18 @@ export function exportXlsx(txs: Transaction[], accounts: Account[]) {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Giao dịch");
   const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-  download(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `FiGo_GiaoDich_${stamp()}.xlsx`);
+  download(
+    new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+    `FiGo_GiaoDich_${stamp()}.xlsx`,
+  );
 }
 
 export function exportCsv(txs: Transaction[], accounts: Account[]) {
   const data = rows(txs, accounts);
   const ws = XLSX.utils.json_to_sheet(data);
   const csv = XLSX.utils.sheet_to_csv(ws, { FS: ";" });
-  download(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), `FiGo_GiaoDich_${stamp()}.csv`);
+  download(
+    new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }),
+    `FiGo_GiaoDich_${stamp()}.csv`,
+  );
 }

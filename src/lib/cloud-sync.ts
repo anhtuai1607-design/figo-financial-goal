@@ -30,7 +30,8 @@ function snapshot(): Snapshot {
 
 const time = (s: string) => new Date(s).getTime();
 
-const CHECK_EVERY_MS = 3000;
+const SAVE_DEBOUNCE_MS = 300;
+const CHECK_EVERY_MS = 4000;
 
 let activeFlusher: (() => Promise<void>) | null = null;
 
@@ -53,6 +54,8 @@ export function useCloudSync(userId: string) {
     let unsub: (() => void) | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let poll: ReturnType<typeof setInterval> | undefined;
+    let bc: BroadcastChannel | null = null;
+    let realtimeCleanup: (() => void) | undefined;
     let lastName = "";
     let remoteStamp = ""; // updated_at của phiên bản cloud mà máy này đã tải/ghi gần nhất
     let applying = false; // đang áp dữ liệu từ cloud -> không ghi ngược lại
@@ -69,6 +72,24 @@ export function useCloudSync(userId: string) {
       applying = false;
     };
 
+    const notifySiblings = (stamp: string) => {
+      try {
+        bc?.postMessage({ type: "synced", updatedAt: stamp });
+      } catch {
+        /* ignore */
+      }
+    };
+
+    const applyRemoteRow = (saved: Partial<Snapshot> | undefined, updatedAt: string) => {
+      if (cancelled || !saved || !Array.isArray(saved.accounts)) return false;
+      if (timerPending || saving || dirty) return false;
+      if (remoteStamp && time(updatedAt) === time(remoteStamp)) return false;
+      applyToStore(saved, useFiGo.getState().userName);
+      remoteStamp = updatedAt;
+      lastName = useFiGo.getState().userName;
+      return true;
+    };
+
     /** Tải bản đầy đủ từ cloud và áp vào màn hình. */
     const pull = async () => {
       const { data: row, error: e } = await supabase
@@ -77,12 +98,7 @@ export function useCloudSync(userId: string) {
         .eq("user_id", userId)
         .maybeSingle();
       if (cancelled || e || !row) return;
-      if (timerPending || saving || dirty) return; // người dùng vừa sửa trong lúc tải -> bỏ qua, để lưu trước
-      const saved = row.data as Partial<Snapshot> | undefined;
-      if (!saved || !Array.isArray(saved.accounts)) return;
-      applyToStore(saved, useFiGo.getState().userName);
-      remoteStamp = row.updated_at;
-      lastName = useFiGo.getState().userName;
+      applyRemoteRow(row.data as Partial<Snapshot> | undefined, row.updated_at);
     };
 
     const runSave = async () => {
@@ -116,6 +132,7 @@ export function useCloudSync(userId: string) {
           remoteStamp = stamp;
           dirty = false;
           clearPendingSync();
+          notifySiblings(stamp);
           if (snap.userName !== lastName) {
             lastName = snap.userName;
             await supabase
@@ -141,7 +158,7 @@ export function useCloudSync(userId: string) {
 
     activeFlusher = flushNow;
 
-    /** Chạy mỗi vài giây: lưu nếu còn thay đổi chưa lưu, ngược lại hỏi cloud có bản mới không. */
+    /** Kiểm tra nhanh hoặc đẩy thay đổi đang chờ. */
     const tick = async () => {
       if (cancelled || ticking || document.visibilityState !== "visible") return;
       if (timerPending || saving) return;
@@ -245,11 +262,70 @@ export function useCloudSync(userId: string) {
         timer = setTimeout(() => {
           timerPending = false;
           void runSave();
-        }, 700);
+        }, SAVE_DEBOUNCE_MS);
       });
+
+      // Đồng bộ tức thì giữa các tab cùng trình duyệt
+      if (typeof BroadcastChannel !== "undefined") {
+        try {
+          bc = new BroadcastChannel(`figo-sync-${userId}`);
+          bc.onmessage = () => {
+            void pull();
+          };
+        } catch {
+          bc = null;
+        }
+      }
+
+      // Đồng bộ thời gian thực giữa các thiết bị (MacBook <-> iPad <-> iPhone) qua Supabase Realtime
+      const clientWithRt = supabase as unknown as {
+        channel?: (name: string) => {
+          on: (
+            event: string,
+            filter: Record<string, string>,
+            cb: (payload: { new?: { data?: Partial<Snapshot>; updated_at?: string } }) => void,
+          ) => { subscribe: () => unknown };
+        };
+        removeChannel?: (ch: unknown) => void;
+      };
+      if (typeof clientWithRt.channel === "function") {
+        try {
+          const channel = clientWithRt
+            .channel(`figo-user-data-${userId}`)
+            .on(
+              "postgres_changes",
+              {
+                event: "*",
+                schema: "public",
+                table: "user_data",
+                filter: `user_id=eq.${userId}`,
+              },
+              (payload) => {
+                const next = payload.new;
+                if (next?.data && next.updated_at) {
+                  const applied = applyRemoteRow(next.data, next.updated_at);
+                  if (!applied && !dirty && !saving) void pull();
+                } else {
+                  void pull();
+                }
+              },
+            )
+            .subscribe();
+          realtimeCleanup = () => {
+            try {
+              clientWithRt.removeChannel?.(channel);
+            } catch {
+              /* ignore */
+            }
+          };
+        } catch {
+          /* ignore if realtime unavailable */
+        }
+      }
 
       document.addEventListener("visibilitychange", flushOnHide);
       window.addEventListener("pagehide", flushOnPageHide);
+      window.addEventListener("pageshow", kick);
       window.addEventListener("focus", kick);
       window.addEventListener("online", kick);
       poll = setInterval(kick, CHECK_EVERY_MS);
@@ -259,10 +335,13 @@ export function useCloudSync(userId: string) {
       cancelled = true;
       if (activeFlusher === flushNow) activeFlusher = null;
       unsub?.();
+      bc?.close();
+      realtimeCleanup?.();
       clearTimeout(timer);
       if (poll) clearInterval(poll);
       document.removeEventListener("visibilitychange", flushOnHide);
       window.removeEventListener("pagehide", flushOnPageHide);
+      window.removeEventListener("pageshow", kick);
       window.removeEventListener("focus", kick);
       window.removeEventListener("online", kick);
     };

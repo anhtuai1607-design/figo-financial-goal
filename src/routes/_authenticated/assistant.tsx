@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { motion } from "motion/react";
 import addBold from "@iconify-icons/solar/add-bold";
 import arrowUpBold from "@iconify-icons/solar/arrow-up-bold";
 import chatRoundDotsLinear from "@iconify-icons/solar/chat-round-dots-linear";
@@ -19,7 +18,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { CopyButton, PageHeader, metaFor } from "@/components/finance/Common";
+import { CopyButton, metaFor } from "@/components/finance/Common";
 import { AssistantMessage } from "@/components/finance/AssistantMessage";
 import { SquirrelMascot } from "@/components/mascot/SquirrelMascot";
 import { askAssistant } from "@/lib/assistant.functions";
@@ -28,6 +27,7 @@ import { buildAssistantContext } from "@/lib/assistant-context";
 import { cleanAssistantText } from "@/lib/assistant-format";
 import { totalBalance } from "@/lib/finance";
 import { formatDate, formatVnd, uid } from "@/lib/format";
+import { useMobileViewport } from "@/lib/mobile-viewport";
 import { useFiGo } from "@/lib/store";
 import { useUI } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
@@ -71,26 +71,25 @@ function loadSessions(): ChatSession[] {
   }
 }
 
-function useFinanceContext() {
-  const s = useFiGo();
-  return () =>
-    buildAssistantContext({
-      accounts: s.accounts,
-      transactions: s.transactions,
-      budgets: s.budgets,
-      bills: s.bills,
-      goals: s.goals,
-    });
+function getFinanceContextSnapshot() {
+  const s = useFiGo.getState();
+  return buildAssistantContext({
+    accounts: s.accounts,
+    transactions: s.transactions,
+    budgets: s.budgets,
+    bills: s.bills,
+    goals: s.goals,
+  });
 }
 
 function AssistantPage() {
   const ask = useServerFn(askAssistant);
-  const buildContext = useFinanceContext();
   const accounts = useFiGo((s) => s.accounts);
   const txs = useFiGo((s) => s.transactions);
   const sessions = useFiGo((s) => s.assistantSessions);
   const setSessions = useFiGo((s) => s.setAssistantSessions);
   const triggerMascot = useUI((s) => s.triggerMascot);
+  const { keyboardOpen, visualHeight } = useMobileViewport();
   const balance = totalBalance(accounts, txs);
   const started = useRef(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -119,14 +118,16 @@ function AssistantPage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    const storeState = useFiGo.getState();
+    const initialSessions = storeState.assistantSessions;
     const old = loadSessions();
-    let list = sessions;
+    let list = initialSessions;
     if (old.length > 0) {
-      const ids = new Set(sessions.map((x) => x.id));
-      list = [...sessions, ...old.filter((x) => !ids.has(x.id))].sort((a, b) =>
+      const ids = new Set(initialSessions.map((x) => x.id));
+      list = [...initialSessions, ...old.filter((x) => !ids.has(x.id))].sort((a, b) =>
         b.updatedAt.localeCompare(a.updatedAt),
       );
-      setSessions(list);
+      storeState.setAssistantSessions(list);
       try {
         localStorage.removeItem(STORAGE_KEY);
       } catch {
@@ -143,12 +144,13 @@ function AssistantPage() {
   useEffect(() => {
     if (busy || !currentId) return;
     const cur = sessions.find((x) => x.id === currentId);
-    if (cur && cur.messages.length !== msgs.length) setMsgs(cur.messages);
+    if (!cur) return;
+    setMsgs((prev) => (cur.messages.length !== prev.length ? cur.messages : prev));
   }, [sessions, busy, currentId]);
 
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth" });
-  }, [msgs, busy]);
+  }, [msgs.length, busy]);
 
   function startNewChat() {
     setCurrentId(null);
@@ -188,7 +190,9 @@ function AssistantPage() {
     setBusy(true);
 
     try {
-      const r = await ask({ data: { context: buildContext(), messages: next.slice(-12) } });
+      const r = await ask({
+        data: { context: getFinanceContextSnapshot(), messages: next.slice(-12) },
+      });
       if (r.error) {
         toast.error(r.error);
         setMsgs(next.slice(0, -1));
@@ -234,29 +238,62 @@ function AssistantPage() {
     }
   }
 
+  const activeSession = currentId ? sessions.find((s) => s.id === currentId) : null;
+  const mobileHeightStyle =
+    keyboardOpen && visualHeight ? { height: `${Math.max(300, visualHeight - 76)}px` } : undefined;
+
   return (
-    <div className="flex min-h-[calc(100dvh-12rem)] flex-col">
-      <PageHeader
-        title="Trợ lý tài chính"
-        subtitle="Phân tích trực tiếp trên sổ thu chi của bạn"
-        action={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
-              <SolarIcon icon={historyLinear} className="size-4" />
-              Lịch sử
-              {sessions.length > 0 && (
-                <span className="ml-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-foreground">
-                  {sessions.length}
-                </span>
-              )}
-            </Button>
-            <Button variant="luxury" size="sm" onClick={startNewChat}>
-              <SolarIcon icon={addBold} className="size-4" />
-              Phiên mới
-            </Button>
+    <div
+      style={mobileHeightStyle}
+      className={cn(
+        "flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-emerald-500/20 bg-card/88 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_34px_-16px_rgba(5,150,105,0.16)] dark:border-emerald-400/15 dark:bg-card/90 lg:h-[calc(100dvh-5.25rem)]",
+        !keyboardOpen &&
+          "h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-9.4rem)]",
+      )}
+    >
+      {/* Pinned Top Action Bar — Lịch sử & Phiên mới luôn cố định ngay đầu khung chat ở mọi thiết bị */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-emerald-500/15 bg-card/96 px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10">
+            <SquirrelMascot mood={busy ? "thinking" : "happy"} size={24} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-bold leading-tight tracking-tight text-foreground sm:text-base">
+              {activeSession?.title || "Trợ lý tài chính FiGo"}
+            </h1>
+            <p className="truncate text-[11px] font-medium tabular-nums text-muted-foreground">
+              {accounts.length} nguồn tiền · {txs.length} giao dịch · {formatVnd(balance)}
+            </p>
           </div>
-        }
-      />
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setHistoryOpen(true)}
+            className="h-8 gap-1.5 rounded-xl px-2.5 text-xs"
+          >
+            <SolarIcon icon={historyLinear} className="size-3.5" />
+            <span>Lịch sử</span>
+            {sessions.length > 0 && (
+              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-foreground">
+                {sessions.length}
+              </span>
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="luxury"
+            size="sm"
+            onClick={startNewChat}
+            className="h-8 gap-1 rounded-xl px-2.5 text-xs"
+          >
+            <SolarIcon icon={addBold} className="size-3.5" />
+            <span>Phiên mới</span>
+          </Button>
+        </div>
+      </div>
 
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetContent side="right" className="w-full sm:max-w-md">
@@ -282,7 +319,7 @@ function AssistantPage() {
                       "group flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-3 text-left transition-colors",
                       isActive
                         ? "border-primary/30 bg-accent text-accent-foreground"
-                        : "border-border bg-card hover:bg-muted/50 text-foreground",
+                        : "border-border bg-card text-foreground hover:bg-muted/50",
                     )}
                   >
                     <div className="min-w-0 flex-1">
@@ -301,7 +338,7 @@ function AssistantPage() {
                       size="icon"
                       variant="ghost"
                       onClick={(e) => deleteSession(e, s.id)}
-                      className="size-8 shrink-0 text-muted-foreground opacity-70 hover:opacity-100 hover:text-destructive"
+                      className="size-8 shrink-0 text-muted-foreground opacity-70 hover:text-destructive hover:opacity-100"
                       aria-label="Xoá cuộc trò chuyện"
                     >
                       <SolarIcon icon={trashBinTrashLinear} className="size-4" />
@@ -319,32 +356,21 @@ function AssistantPage() {
         </SheetContent>
       </Sheet>
 
-      <div className="flex-1 space-y-3 pb-28 lg:pb-6">
+      {/* Scrollable Chat Messages Area — chỉ vùng tin nhắn cuộn, thanh trên & ô nhập luôn cố định */}
+      <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-4">
         {!msgs.length && (
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22 }}
-            className="ios-card relative overflow-hidden border-emerald-500/20 p-6 text-center"
-          >
+          <div className="ios-card relative overflow-hidden border-emerald-500/20 p-4 text-center sm:p-6">
             <span
               aria-hidden
               className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent"
             />
-            <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/15 via-teal-400/12 to-amber-400/15 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.3)]">
-              <SquirrelMascot mood="thinking" size={52} />
+            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/15 via-teal-400/12 to-amber-400/15 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.3)] sm:size-16">
+              <SquirrelMascot mood="thinking" size={46} />
             </div>
             <p className="mt-3 text-base font-semibold">Cố vấn tài chính cá nhân FiGo</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Phân tích chi tiết theo số liệu thực tế trong sổ thu chi, lập kế hoạch tiết kiệm và
               chiến lược phân bổ vốn.
-            </p>
-            <p className="mt-2.5 inline-flex flex-wrap items-center justify-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.07] px-3 py-1 text-[11px] font-medium tabular-nums text-emerald-700 dark:text-emerald-300">
-              <span>Đã đồng bộ {accounts.length} nguồn tiền</span>
-              <span aria-hidden>·</span>
-              <span>{txs.length} giao dịch</span>
-              <span aria-hidden>·</span>
-              <span>Tổng số dư {formatVnd(balance)}</span>
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {SUGGEST.map((q) => (
@@ -352,36 +378,34 @@ function AssistantPage() {
                   key={q}
                   type="button"
                   onClick={() => send(q)}
-                  className="tactile luxury-sheen rounded-xl border border-emerald-500/15 bg-muted/45 px-3.5 py-2.5 text-left text-sm font-medium transition-all hover:border-primary/45 hover:bg-accent/65 hover:shadow-xs"
+                  className="tactile luxury-sheen rounded-xl border border-emerald-500/15 bg-muted/45 px-3.5 py-2.5 text-left text-xs font-medium transition-colors hover:border-primary/45 hover:bg-accent/65 sm:text-sm"
                 >
                   {q}
                 </button>
               ))}
             </div>
-          </motion.div>
+          </div>
         )}
         {msgs.map((m, i) => (
-          <motion.div
+          <div
             key={i}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className={m.role === "user" ? "flex justify-end" : "flex justify-start"}
+            className={cn("min-w-0 flex", m.role === "user" ? "justify-end" : "justify-start")}
           >
             {m.role === "user" ? (
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-amber-200/35 bg-gradient-to-r from-emerald-600 via-primary to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.48)]">
+              <div className="max-w-[85%] break-words rounded-2xl rounded-br-sm border border-amber-200/35 bg-gradient-to-r from-emerald-600 via-primary to-teal-600 px-3.5 py-2.5 text-sm font-medium text-white shadow-[0_6px_18px_-8px_rgba(5,150,105,0.45)] sm:px-4">
                 {m.content}
               </div>
             ) : (
-              <div className="ios-card relative max-w-[92%] space-y-2.5 rounded-2xl rounded-bl-sm px-4 py-3.5 sm:px-5">
+              <div className="ios-card relative min-w-0 max-w-[96%] space-y-2.5 overflow-hidden rounded-2xl rounded-bl-sm px-3.5 py-3 sm:max-w-[92%] sm:px-5 sm:py-3.5">
                 <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-700 dark:text-emerald-300">
+                  <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-700 dark:text-emerald-300">
                     Phân tích từ Trợ lý FiGo
                   </span>
                   <CopyButton
                     value={cleanAssistantText(m.content)}
                     label="Đã sao chép nội dung phân tích"
                     ariaLabel="Sao chép nội dung phân tích"
+                    className="shrink-0"
                   >
                     <span>Sao chép</span>
                   </CopyButton>
@@ -389,7 +413,7 @@ function AssistantPage() {
                 <AssistantMessage content={m.content} />
               </div>
             )}
-          </motion.div>
+          </div>
         ))}
         {busy && (
           <div className="ios-card flex w-fit items-center gap-2 rounded-2xl px-4 py-3 text-xs text-muted-foreground">
@@ -413,25 +437,26 @@ function AssistantPage() {
         <div ref={end} />
       </div>
 
+      {/* Pinned Composer — text-base (16px) trên mobile để iOS Safari không bao giờ auto-zoom hay đẩy lệch màn hình */}
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
           send(text);
         }}
-        className="sticky bottom-24 flex gap-2 rounded-xl border border-border bg-card/95 p-1.5 shadow-[0_8px_24px_-12px_rgba(9,9,11,0.16)] backdrop-blur-xl lg:bottom-4"
+        className="flex w-full min-w-0 shrink-0 items-center gap-2 border-t border-emerald-500/15 bg-card p-2 sm:p-2.5"
       >
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Đặt câu hỏi về thu chi của bạn…"
-          className="h-10 border-0 bg-transparent text-sm shadow-none focus-visible:ring-0"
+          className="h-10 min-w-0 flex-1 border-0 bg-muted/40 px-3 text-base shadow-none focus-visible:ring-1 md:text-sm"
           aria-label="Câu hỏi"
         />
         <Button
           type="submit"
           size="icon"
           disabled={busy || !text.trim()}
-          className="size-10 shrink-0 rounded-lg"
+          className="size-10 shrink-0 rounded-xl"
           aria-label="Gửi"
         >
           <SolarIcon icon={arrowUpBold} className="size-4" />

@@ -11,6 +11,14 @@ export interface MascotEvent {
   expiresAt: number;
 }
 
+export interface ConfirmOptions {
+  title: string;
+  description?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+}
+
 interface UIState {
   txSheetOpen: boolean;
   editingTx: Transaction | null;
@@ -28,9 +36,14 @@ interface UIState {
   }) => void;
   clearMascotEvent: () => void;
   setMascotCollapsed: (collapsed: boolean) => void;
+
+  confirmDialog: (ConfirmOptions & { open: boolean }) | null;
+  requestConfirm: (opts: ConfirmOptions) => Promise<boolean>;
+  resolveConfirm: (accepted: boolean) => void;
 }
 
 let eventSeq = 1;
+let pendingConfirmResolve: ((accepted: boolean) => void) | null = null;
 
 export const useUI = create<UIState>((set) => ({
   txSheetOpen: false,
@@ -55,4 +68,20 @@ export const useUI = create<UIState>((set) => ({
   },
   clearMascotEvent: () => set({ mascotEvent: null }),
   setMascotCollapsed: (mascotCollapsed) => set({ mascotCollapsed }),
+
+  confirmDialog: null,
+  requestConfirm: (opts) =>
+    new Promise<boolean>((resolve) => {
+      if (pendingConfirmResolve) {
+        pendingConfirmResolve(false);
+      }
+      pendingConfirmResolve = resolve;
+      set({ confirmDialog: { ...opts, open: true } });
+    }),
+  resolveConfirm: (accepted) => {
+    const resolve = pendingConfirmResolve;
+    pendingConfirmResolve = null;
+    set({ confirmDialog: null });
+    resolve?.(accepted);
+  },
 }));

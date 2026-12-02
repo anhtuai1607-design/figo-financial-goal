@@ -62,6 +62,7 @@ function SettingsPage() {
   const remove = useFiGo((s) => s.removeAccount);
   const { theme, setTheme } = useTheme();
   const triggerMascot = useUI((s) => s.triggerMascot);
+  const requestConfirm = useUI((s) => s.requestConfirm);
   const [displayName, setDisplayName] = useState(name);
   useEffect(() => {
     setDisplayName(name);
@@ -161,9 +162,15 @@ function SettingsPage() {
                       size="icon"
                       variant="ghost"
                       className="hover:text-destructive"
-                      onClick={() => {
-                        if (!confirm("Xoá tài khoản sẽ xoá các giao dịch liên quan. Tiếp tục?"))
-                          return;
+                      onClick={async () => {
+                        const ok = await requestConfirm({
+                          title: `Xoá tài khoản "${a.name}"?`,
+                          description:
+                            "Xoá tài khoản sẽ xoá toàn bộ các giao dịch liên quan và không thể hoàn tác.",
+                          confirmLabel: "Xoá tài khoản",
+                          destructive: true,
+                        });
+                        if (!ok) return;
                         remove(a.id);
                         toast.success("Đã xoá tài khoản.");
                       }}

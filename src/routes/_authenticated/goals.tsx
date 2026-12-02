@@ -63,6 +63,7 @@ function GoalsPage() {
   const deposit = useFiGo((s) => s.depositGoal);
   const txs = useFiGo((s) => s.transactions);
   const triggerMascot = useUI((s) => s.triggerMascot);
+  const requestConfirm = useUI((s) => s.requestConfirm);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Goal | null>(null);
@@ -181,12 +182,12 @@ function GoalsPage() {
                       <div className="relative flex size-full items-center justify-center bg-gradient-to-br from-emerald-500/15 via-teal-400/12 to-amber-400/15 text-emerald-600 dark:from-emerald-950/60 dark:via-teal-950/50 dark:to-amber-950/30 dark:text-emerald-300">
                         <span
                           aria-hidden
-                          className="pointer-events-none absolute -right-6 -top-6 size-24 rounded-full bg-amber-300/25 blur-xl"
+                          className="pointer-events-none absolute -right-6 -top-6 size-24 rounded-full bg-[radial-gradient(circle,rgba(252,211,77,0.28),transparent_70%)]"
                         />
                         <SolarIcon icon={targetBold} className="relative size-11" />
                       </div>
                     )}
-                    <div className="absolute right-1.5 top-1.5 flex rounded-lg border border-white/15 bg-black/55 backdrop-blur-sm [&_button]:text-white">
+                    <div className="absolute right-1.5 top-1.5 flex rounded-lg border border-white/15 bg-black/65 [&_button]:text-white">
                       <Button
                         size="icon"
                         variant="ghost"
@@ -200,13 +201,15 @@ function GoalsPage() {
                         size="icon"
                         variant="ghost"
                         className="size-8 hover:text-red-300"
-                        onClick={() => {
-                          if (
-                            !window.confirm(
-                              `Xoá mục tiêu "${goal.name}"? Số tiền đã tích luỹ trong mục tiêu này sẽ không còn được theo dõi.`,
-                            )
-                          )
-                            return;
+                        onClick={async () => {
+                          const ok = await requestConfirm({
+                            title: `Xoá mục tiêu "${goal.name}"?`,
+                            description:
+                              "Số tiền đã tích luỹ trong mục tiêu này sẽ không còn được theo dõi.",
+                            confirmLabel: "Xoá mục tiêu",
+                            destructive: true,
+                          });
+                          if (!ok) return;
                           remove(goal.id);
                           toast.success("Đã xoá mục tiêu.");
                         }}

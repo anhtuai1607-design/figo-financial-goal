@@ -57,6 +57,7 @@ function TransactionsPage() {
   const accounts = useFiGo((s) => s.accounts);
   const remove = useFiGo((s) => s.removeTransaction);
   const openTx = useUI((s) => s.openTxSheet);
+  const requestConfirm = useUI((s) => s.requestConfirm);
 
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
@@ -64,40 +65,46 @@ function TransactionsPage() {
   const [month, setMonth] = useState(monthKey());
 
   const customCats = useFiGo((s) => s.customCategories);
-  const allCategories = useMemo(
-    () => [
+  const hiddenCats = useFiGo((s) => s.hiddenCategories);
+  const allCategories = useMemo(() => {
+    void customCats;
+    void hiddenCats;
+    return [
       ...categoriesByType("expense"),
       ...categoriesByType("income"),
       ...categoriesByType("transfer"),
-    ],
-    [customCats],
-  );
+    ];
+  }, [customCats, hiddenCats]);
 
-  const filtered = useMemo(
-    () =>
-      txs.filter((tx) => {
-        const q = search.toLocaleLowerCase("vi");
-        let txMonth = "";
-        try {
-          txMonth = monthKey(tx.date);
-        } catch {
-          txMonth = tx.date.slice(0, 7);
-        }
-        return (
-          (!q ||
-            tx.note?.toLocaleLowerCase("vi").includes(q) ||
-            getCategory(tx.categoryId).name.toLocaleLowerCase("vi").includes(q)) &&
-          (type === "all" || tx.type === type) &&
-          (category === "all" || tx.categoryId === category) &&
-          (!month || txMonth === month)
-        );
-      }),
-    [txs, search, type, category, month, customCats],
-  );
+  const filtered = useMemo(() => {
+    void customCats;
+    return txs.filter((tx) => {
+      const q = search.toLocaleLowerCase("vi");
+      let txMonth = "";
+      try {
+        txMonth = monthKey(tx.date);
+      } catch {
+        txMonth = tx.date.slice(0, 7);
+      }
+      return (
+        (!q ||
+          tx.note?.toLocaleLowerCase("vi").includes(q) ||
+          getCategory(tx.categoryId).name.toLocaleLowerCase("vi").includes(q)) &&
+        (type === "all" || tx.type === type) &&
+        (category === "all" || tx.categoryId === category) &&
+        (!month || txMonth === month)
+      );
+    });
+  }, [txs, search, type, category, month, customCats]);
 
   const [detail, setDetail] = useState<Transaction | null>(null);
-  const deleteTx = (id: string) => {
-    if (!window.confirm("Xoá giao dịch này?")) return false;
+  const deleteTx = async (id: string) => {
+    const ok = await requestConfirm({
+      title: "Xoá giao dịch này?",
+      description: "Số dư tài khoản liên quan sẽ được tự động cập nhật lại.",
+      confirmLabel: "Xoá giao dịch",
+    });
+    if (!ok) return false;
     remove(id);
     toast.success("Đã xoá giao dịch.");
     return true;
@@ -223,14 +230,8 @@ function TransactionsPage() {
       <Panel className="p-2 sm:p-3">
         {filtered.length ? (
           <div className="divide-y divide-border/60">
-            {filtered.map((tx, idx) => (
-              <motion.div
-                key={tx.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(idx * 0.015, 0.2), duration: 0.18 }}
-                className="group flex items-center"
-              >
+            {filtered.map((tx) => (
+              <div key={tx.id} className="group flex items-center">
                 <div className="min-w-0 flex-1">
                   <TransactionRow
                     tx={tx}
@@ -250,13 +251,13 @@ function TransactionsPage() {
                 <Button
                   size="icon"
                   variant="ghost"
-                  onClick={() => deleteTx(tx.id)}
+                  onClick={() => void deleteTx(tx.id)}
                   className="shrink-0 text-muted-foreground hover:text-destructive"
                   aria-label="Xoá giao dịch"
                 >
                   <SolarIcon icon={trashBinTrashLinear} />
                 </Button>
-              </motion.div>
+              </div>
             ))}
           </div>
         ) : (
@@ -280,8 +281,8 @@ function TransactionsPage() {
           setDetail(null);
           openTx({ tx: t });
         }}
-        onDelete={(t) => {
-          if (deleteTx(t.id)) setDetail(null);
+        onDelete={async (t) => {
+          if (await deleteTx(t.id)) setDetail(null);
         }}
       />
     </div>
