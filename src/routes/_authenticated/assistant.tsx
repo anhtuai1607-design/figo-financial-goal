@@ -25,9 +25,8 @@ import { askAssistant } from "@/lib/assistant.functions";
 import { ASSISTANT_DRAFT_KEY } from "@/lib/app-updater";
 import { buildAssistantContext } from "@/lib/assistant-context";
 import { cleanAssistantText } from "@/lib/assistant-format";
-import { totalBalance } from "@/lib/finance";
-import { formatDate, formatVnd, uid } from "@/lib/format";
-import { useMobileViewport } from "@/lib/mobile-viewport";
+import { formatDate, uid } from "@/lib/format";
+import { computeAssistantMobileFrame, useMobileViewport } from "@/lib/mobile-viewport";
 import { useFiGo } from "@/lib/store";
 import { useUI } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
@@ -84,13 +83,10 @@ function getFinanceContextSnapshot() {
 
 function AssistantPage() {
   const ask = useServerFn(askAssistant);
-  const accounts = useFiGo((s) => s.accounts);
-  const txs = useFiGo((s) => s.transactions);
   const sessions = useFiGo((s) => s.assistantSessions);
   const setSessions = useFiGo((s) => s.setAssistantSessions);
   const triggerMascot = useUI((s) => s.triggerMascot);
-  const { keyboardOpen, visualHeight } = useMobileViewport();
-  const balance = totalBalance(accounts, txs);
+  const { keyboardOpen, visualHeight, visualOffsetTop, isCompactViewport } = useMobileViewport();
   const started = useRef(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -104,7 +100,8 @@ function AssistantPage() {
   });
   const [busy, setBusy] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(60);
+  const messagesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -149,8 +146,33 @@ function AssistantPage() {
   }, [sessions, busy, currentId]);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: "smooth" });
+    const list = messagesRef.current;
+    if (!list) return;
+    list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [msgs.length, busy]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const measureHeader = () => {
+      const hdr = document.querySelector<HTMLElement>("[data-mobile-header]");
+      if (!hdr) return;
+      const h = Math.round(hdr.getBoundingClientRect().height);
+      if (h > 0) setHeaderHeight(h);
+    };
+    measureHeader();
+    window.addEventListener("resize", measureHeader);
+    return () => window.removeEventListener("resize", measureHeader);
+  }, []);
+
+  useEffect(() => {
+    if (!isCompactViewport || !keyboardOpen || typeof window === "undefined") return;
+    const raf = window.requestAnimationFrame(() => {
+      if (window.scrollY !== 0) {
+        window.scrollTo({ top: 0, left: 0 });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [isCompactViewport, keyboardOpen, visualHeight]);
 
   function startNewChat() {
     setCurrentId(null);
@@ -239,16 +261,24 @@ function AssistantPage() {
   }
 
   const activeSession = currentId ? sessions.find((s) => s.id === currentId) : null;
-  const mobileHeightStyle =
-    keyboardOpen && visualHeight ? { height: `${Math.max(300, visualHeight - 76)}px` } : undefined;
+  const mobileKeyboardPinned = Boolean(isCompactViewport && keyboardOpen && visualHeight);
+  const mobileKeyboardFrame =
+    mobileKeyboardPinned && visualHeight
+      ? computeAssistantMobileFrame({ visualHeight, visualOffsetTop, headerHeight })
+      : null;
 
   return (
     <div
-      style={mobileHeightStyle}
+      style={
+        mobileKeyboardFrame
+          ? { top: `${mobileKeyboardFrame.top}px`, height: `${mobileKeyboardFrame.height}px` }
+          : undefined
+      }
       className={cn(
-        "flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-emerald-500/20 bg-card/88 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_34px_-16px_rgba(5,150,105,0.16)] dark:border-emerald-400/15 dark:bg-card/90 lg:h-[calc(100dvh-5.25rem)]",
-        !keyboardOpen &&
-          "h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-9.4rem)]",
+        "flex flex-col overflow-hidden rounded-2xl border border-emerald-500/20 bg-card/88 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_34px_-16px_rgba(5,150,105,0.16)] dark:border-emerald-400/15 dark:bg-card/90 lg:static lg:h-[calc(100dvh-5.25rem)] lg:w-full",
+        mobileKeyboardFrame
+          ? "fixed inset-x-2.5 z-20 sm:inset-x-4"
+          : "w-full min-w-0 h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-9.4rem)]",
       )}
     >
       {/* Pinned Top Action Bar — Lịch sử & Phiên mới luôn cố định ngay đầu khung chat ở mọi thiết bị */}
@@ -261,9 +291,6 @@ function AssistantPage() {
             <h1 className="truncate text-sm font-bold leading-tight tracking-tight text-foreground sm:text-base">
               {activeSession?.title || "Trợ lý tài chính FiGo"}
             </h1>
-            <p className="truncate text-[11px] font-medium tabular-nums text-muted-foreground">
-              {accounts.length} nguồn tiền · {txs.length} giao dịch · {formatVnd(balance)}
-            </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -357,7 +384,10 @@ function AssistantPage() {
       </Sheet>
 
       {/* Scrollable Chat Messages Area — chỉ vùng tin nhắn cuộn, thanh trên & ô nhập luôn cố định */}
-      <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-4">
+      <div
+        ref={messagesRef}
+        className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-4"
+      >
         {!msgs.length && (
           <div className="ios-card relative overflow-hidden border-emerald-500/20 p-4 text-center sm:p-6">
             <span
@@ -434,7 +464,6 @@ function AssistantPage() {
             <span>Đang phân tích dữ liệu…</span>
           </div>
         )}
-        <div ref={end} />
       </div>
 
       {/* Pinned Composer — text-base (16px) trên mobile để iOS Safari không bao giờ auto-zoom hay đẩy lệch màn hình */}

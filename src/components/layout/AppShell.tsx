@@ -72,7 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const { keyboardOpen } = useMobileViewport();
+  const { keyboardOpen, visualOffsetTop, isCompactViewport } = useMobileViewport();
 
   const { streak, loggedToday } = useMemo(() => computeLoggingStreak(txs), [txs]);
   const isAssistantRoute = pathname === "/assistant";
@@ -233,7 +233,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile & iPad fixed header — strictly inset-x-0 and keeps Dynamic Island center gap empty */}
-        <header className="fixed inset-x-0 top-0 z-30 grid w-full grid-cols-[minmax(0,1fr)_6.25rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/96 px-3 pb-2.5 pt-[max(env(safe-area-inset-top),0.65rem)] shadow-[0_4px_18px_-12px_rgba(5,150,105,0.16)] sm:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] sm:px-4 lg:hidden">
+        <header
+          data-mobile-header
+          style={
+            isCompactViewport && keyboardOpen && visualOffsetTop > 0
+              ? { transform: `translate3d(0, ${visualOffsetTop}px, 0)` }
+              : undefined
+          }
+          className="fixed inset-x-0 top-0 z-30 grid w-full grid-cols-[minmax(0,1fr)_6.25rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/96 px-3 pb-2.5 pt-[max(env(safe-area-inset-top),0.65rem)] shadow-[0_4px_18px_-12px_rgba(5,150,105,0.16)] sm:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] sm:px-4 lg:hidden"
+        >
           <div className="flex min-w-0 items-center gap-2">
             <Logo size={26} />
             <span className="truncate text-base font-bold tracking-tight">FiGo</span>

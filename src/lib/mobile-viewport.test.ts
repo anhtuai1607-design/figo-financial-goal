@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isKeyboardLikelyOpen, isTextEditableTarget } from "./mobile-viewport";
+import {
+  computeAssistantMobileFrame,
+  isKeyboardLikelyOpen,
+  isTextEditableTarget,
+} from "./mobile-viewport";
 
 test("isTextEditableTarget identifies text inputs and textareas cleanly", () => {
   assert.equal(isTextEditableTarget({ tagName: "TEXTAREA" }), true);
@@ -48,4 +52,24 @@ test("isKeyboardLikelyOpen detects mobile keyboard via visualViewport shrink or 
     }),
     false,
   );
+});
+
+test("computeAssistantMobileFrame keeps chat composer flush above keyboard even when iOS Safari pans visualViewport", () => {
+  const frame = computeAssistantMobileFrame({
+    visualHeight: 395,
+    visualOffsetTop: 280,
+    headerHeight: 58,
+  });
+  assert.equal(frame.top, 344);
+  assert.equal(frame.height, 325);
+  // Bottom of frame aligns just 6px above visual viewport bottom (280 + 395 = 675)
+  assert.equal(frame.top + frame.height, 669);
+
+  const zeroOffset = computeAssistantMobileFrame({
+    visualHeight: 420,
+    visualOffsetTop: -10,
+    headerHeight: 58,
+  });
+  assert.equal(zeroOffset.top, 64);
+  assert.equal(zeroOffset.height, 350);
 });
