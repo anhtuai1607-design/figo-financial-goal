@@ -1,0 +1,82 @@
+import { parseAssistantBlocks, type InlineRun } from "@/lib/assistant-format";
+
+function renderRuns(runs: InlineRun[]) {
+  return runs.map((r, idx) => {
+    if (r.type === "bold") {
+      return (
+        <strong key={idx} className="font-semibold text-foreground tabular-nums">
+          {r.value}
+        </strong>
+      );
+    }
+    if (r.type === "code") {
+      return (
+        <span
+          key={idx}
+          className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[12px] font-medium text-emerald-700 dark:text-emerald-300"
+        >
+          {r.value}
+        </span>
+      );
+    }
+    return <span key={idx}>{r.value}</span>;
+  });
+}
+
+export function AssistantMessage({ content }: { content: string }) {
+  const blocks = parseAssistantBlocks(content);
+
+  return (
+    <div className="space-y-2.5 text-sm leading-relaxed text-foreground/90 tabular-nums">
+      {blocks.map((block, idx) => {
+        if (block.type === "heading") {
+          return (
+            <h4
+              key={idx}
+              className="flex items-center gap-2 pt-1 text-[13px] font-bold tracking-tight text-foreground first:pt-0"
+            >
+              <span
+                aria-hidden
+                className="inline-block size-1.5 shrink-0 rounded-full bg-emerald-500"
+              />
+              <span>{renderRuns(block.runs)}</span>
+            </h4>
+          );
+        }
+
+        if (block.type === "bullet-list") {
+          return (
+            <ul key={idx} className="space-y-1.5 pl-1">
+              {block.items.map((item, itemIdx) => (
+                <li key={itemIdx} className="flex items-start gap-2">
+                  <span
+                    aria-hidden
+                    className="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-500/75"
+                  />
+                  <span className="min-w-0 flex-1">{renderRuns(item)}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+
+        if (block.type === "ordered-list") {
+          return (
+            <ol key={idx} className="space-y-1.5 pl-0.5">
+              {block.items.map((item, itemIdx) => (
+                <li key={itemIdx} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-emerald-500/12 text-[11px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+                    {itemIdx + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">{renderRuns(item)}</span>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+
+        return <p key={idx}>{renderRuns(block.runs)}</p>;
+      })}
+    </div>
+  );
+}

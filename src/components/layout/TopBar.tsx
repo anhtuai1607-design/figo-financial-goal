@@ -17,6 +17,8 @@ import walletMoneyBold from "@iconify-icons/solar/wallet-money-bold";
 import walletMoneyLinear from "@iconify-icons/solar/wallet-money-linear";
 import { SolarIcon } from "@/components/ui/solar-icon";
 import { supabase } from "@/integrations/supabase/client";
+import { flushCloudSync } from "@/lib/cloud-sync";
+import { clearSessionUserArtifacts } from "@/lib/seamless-reload";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -213,8 +215,10 @@ export function AccountMenu() {
   }, []);
 
   async function signOut() {
+    await flushCloudSync();
     await supabase.auth.signOut({ scope: "local" });
     clearActivityMark();
+    clearSessionUserArtifacts();
     useFiGo.setState({ hydrated: false });
     useFiGo.getState().resetAll();
     toast.success("Đã đăng xuất");

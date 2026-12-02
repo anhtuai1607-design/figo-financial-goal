@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.106",
+    "@google/genai": "^3.6.1",
     "@hookform/resolvers": "^5.2.2",
     "@iconify-icons/solar": "^2.0.8",
     "@iconify/react": "^6.0.4",

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { createSafeStorage } from "./safe-storage";
+import { CURRENT_SNAPSHOT_VERSION, migrateUserSnapshot } from "./snapshot-migration";
 import type {
   Account,
   Bill,
@@ -301,8 +302,10 @@ export const useFiGo = create<FiGoState>()(
     }),
     {
       name: "figo-v1",
+      version: CURRENT_SNAPSHOT_VERSION,
       storage: createJSONStorage(() => createSafeStorage()),
       skipHydration: true,
+      migrate: (persisted) => migrateUserSnapshot(persisted),
       partialize: (s) => ({
         userName: s.userName,
         accounts: s.accounts,

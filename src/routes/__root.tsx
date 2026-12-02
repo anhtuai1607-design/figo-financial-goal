@@ -11,9 +11,12 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { isChunkLoadError } from "../lib/app-updater";
 import { reportAppError } from "../lib/error-reporting";
 import { THEME_INIT_SCRIPT } from "../lib/theme";
+import { performSafeSeamlessReload } from "../lib/seamless-reload";
 import { AppShell } from "../components/layout/AppShell";
+import { AppUpdateWatcher } from "../components/system/AppUpdateWatcher";
 import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
@@ -41,18 +44,25 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const chunkError = isChunkLoadError(error);
+
   useEffect(() => {
     reportAppError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+    if (chunkError) {
+      void performSafeSeamlessReload("chunk");
+    }
+  }, [error, chunkError]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Trang này không tải được
+          {chunkError ? "Đang cập nhật phiên bản mới" : "Trang này không tải được"}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Đã có lỗi xảy ra. Bạn có thể thử lại hoặc quay về trang chủ.
+          {chunkError
+            ? "FiGo vừa được nâng cấp. Hệ thống đang tự đồng bộ lại mượt mà mà không làm mất dữ liệu của bạn."
+            : "Đã có lỗi xảy ra. Bạn có thể thử lại hoặc quay về trang chủ."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -132,6 +142,7 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </AppShell>
+      <AppUpdateWatcher />
       <Toaster
         position="top-center"
         richColors

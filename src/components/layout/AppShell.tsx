@@ -26,6 +26,8 @@ import widget5Bold from "@iconify-icons/solar/widget-5-bold";
 import widget5Linear from "@iconify-icons/solar/widget-5-linear";
 import { SolarIcon, type SolarIconData } from "@/components/ui/solar-icon";
 import { supabase } from "@/integrations/supabase/client";
+import { flushCloudSync } from "@/lib/cloud-sync";
+import { clearSessionUserArtifacts } from "@/lib/seamless-reload";
 import { computeLoggingStreak } from "@/lib/finance";
 import { useFiGo } from "@/lib/store";
 import { useUI } from "@/lib/ui-store";
@@ -72,8 +74,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { streak, loggedToday } = computeLoggingStreak(txs);
 
   async function signOut() {
+    await flushCloudSync();
     await supabase.auth.signOut({ scope: "local" });
     clearActivityMark();
+    clearSessionUserArtifacts();
     useFiGo.setState({ hydrated: false });
     useFiGo.getState().resetAll();
     toast.success("Đã đăng xuất");
@@ -226,7 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile & iPad header */}
         {/* iPhone 15+: center column stays empty so the Dynamic Island never covers content */}
-        <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/85 px-3 pb-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-[0_6px_24px_-14px_rgba(5,150,105,0.16)] backdrop-blur-2xl sm:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] sm:px-4 lg:hidden">
+        <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] items-center border-b border-emerald-500/15 bg-background/92 px-3 pb-2.5 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-[0_6px_24px_-14px_rgba(5,150,105,0.16)] backdrop-blur-md sm:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] sm:px-4 lg:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <Logo size={26} />
             <span className="truncate text-base font-bold tracking-tight">FiGo</span>
@@ -257,7 +261,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {/* Desktop top menu bar */}
-        <header className="sticky top-0 z-30 hidden h-15 items-center justify-between gap-6 border-b border-emerald-500/15 bg-background/80 px-8 shadow-[0_6px_24px_-18px_rgba(5,150,105,0.2)] backdrop-blur-2xl lg:flex">
+        <header className="sticky top-0 z-30 hidden h-15 items-center justify-between gap-6 border-b border-emerald-500/15 bg-background/88 px-8 shadow-[0_6px_24px_-18px_rgba(5,150,105,0.2)] backdrop-blur-xl lg:flex">
           <nav
             aria-label="Thanh điều hướng nhanh"
             className="flex min-w-0 items-center gap-1 text-[13px] font-medium"
@@ -308,12 +312,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-4 pt-3 safe-bottom lg:px-8 lg:pb-12 lg:pt-2">
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence initial={false}>
             <motion.div
               key={pathname}
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             >
               {children}
             </motion.div>
@@ -323,7 +327,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile & iPad bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden">
-        <div className="relative mx-auto grid max-w-lg grid-cols-5 items-center rounded-2xl border border-emerald-500/20 bg-card/90 px-1 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_14px_38px_-14px_rgba(5,150,105,0.28)] backdrop-blur-2xl dark:border-emerald-400/20 dark:bg-card/88 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_-14px_rgba(0,0,0,0.7)]">
+        <div className="relative mx-auto grid max-w-lg grid-cols-5 items-center rounded-2xl border border-emerald-500/20 bg-card/94 px-1 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_14px_38px_-14px_rgba(5,150,105,0.28)] backdrop-blur-md dark:border-emerald-400/20 dark:bg-card/92 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_-14px_rgba(0,0,0,0.7)]">
           {NAV.slice(0, 2).map((n) => (
             <NavItem key={n.to} {...n} active={pathname === n.to} />
           ))}

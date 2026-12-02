@@ -162,7 +162,7 @@ export function LuxuryFeatureReel({ compact = false, className }: LuxuryFeatureR
       lastTime = now;
 
       const loopWidth = loopWidthRef.current;
-      if (loopWidth > 0 && dt > 0) {
+      if (loopWidth > 0 && dt > 0 && document.visibilityState === "visible") {
         const paused =
           hoveringRef.current || draggingRef.current || touchHeldRef.current || reducedMotion;
 
@@ -187,12 +187,26 @@ export function LuxuryFeatureReel({ compact = false, className }: LuxuryFeatureR
         }
         applyTransform();
       }
-      rafId = requestAnimationFrame(frame);
+      if (document.visibilityState === "visible") {
+        rafId = requestAnimationFrame(frame);
+      }
     };
 
-    rafId = requestAnimationFrame(frame);
+    const onVisibilityChange = () => {
+      cancelAnimationFrame(rafId);
+      if (document.visibilityState === "visible") {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(frame);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    if (document.visibilityState === "visible") {
+      rafId = requestAnimationFrame(frame);
+    }
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       mq?.removeEventListener?.("change", onMq);
     };
   }, [compact]);
@@ -285,7 +299,7 @@ export function LuxuryFeatureReel({ compact = false, className }: LuxuryFeatureR
         <article
           key={`${isDuplicate ? "dup" : "main"}-${item.id}`}
           className={cn(
-            "group relative flex shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/20 bg-emerald-950/60 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_-14px_rgba(2,20,14,0.75)] backdrop-blur-md transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-amber-200/50",
+            "group relative flex shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/20 bg-emerald-950/82 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_-14px_rgba(2,20,14,0.75)] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-amber-200/50",
             compact ? "w-[13.5rem] p-3" : "w-[15.75rem] p-4",
           )}
         >

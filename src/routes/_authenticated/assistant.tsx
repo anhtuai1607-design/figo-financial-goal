@@ -19,18 +19,14 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { PageHeader, metaFor } from "@/components/finance/Common";
+import { CopyButton, PageHeader, metaFor } from "@/components/finance/Common";
+import { AssistantMessage } from "@/components/finance/AssistantMessage";
 import { SquirrelMascot } from "@/components/mascot/SquirrelMascot";
 import { askAssistant } from "@/lib/assistant.functions";
-import { getCategory } from "@/lib/categories";
-import {
-  activeBudgets,
-  budgetProgress,
-  categoryBreakdown,
-  monthTotals,
-  totalBalance,
-} from "@/lib/finance";
-import { formatDate, formatVnd, monthKey, uid } from "@/lib/format";
+import { ASSISTANT_DRAFT_KEY } from "@/lib/app-updater";
+import { buildAssistantContext } from "@/lib/assistant-context";
+import { totalBalance } from "@/lib/finance";
+import { formatDate, formatVnd, uid } from "@/lib/format";
 import { useFiGo } from "@/lib/store";
 import { useUI } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
@@ -39,17 +35,17 @@ export const Route = createFileRoute("/_authenticated/assistant")({
   head: () => ({
     meta: metaFor(
       "Trợ lý AI tài chính",
-      "Hỏi FiGo về chi tiêu, ngân sách và mục tiêu tiết kiệm của bạn.",
+      "Hỏi FiGo về chi tiêu, ngân sách, kế hoạch tiết kiệm và đầu tư cá nhân.",
     ),
   }),
   component: AssistantPage,
 });
 
 const SUGGEST = [
-  "Tháng này tôi chi nhiều nhất vào đâu?",
-  "Ngân sách nào sắp vượt?",
-  "Làm sao tiết kiệm thêm 2 triệu tháng này?",
-  "So sánh chi tiêu tháng này với tháng trước",
+  "Lập kế hoạch tiết kiệm 3 triệu/tháng từ chi tiêu hiện tại",
+  "Cách đầu tư chứng khoán hiệu quả nhất cho người mới với số vốn nhỏ?",
+  "Tháng này tôi chi nhiều nhất vào đâu và nên cắt giảm khoản nào?",
+  "Đánh giá quỹ dự phòng & sức khoẻ tài chính hiện tại của tôi",
 ];
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -76,65 +72,48 @@ function loadSessions(): ChatSession[] {
 
 function useFinanceContext() {
   const s = useFiGo();
-  return () => {
-    const now = monthKey();
-    const d = new Date();
-    d.setMonth(d.getMonth() - 1);
-    const prev = monthKey(d);
-    const lines = [
-      `Hôm nay: ${formatDate(new Date().toISOString())}. Tổng số dư: ${formatVnd(totalBalance(s.accounts, s.transactions))}.`,
-      `Tài khoản: ${s.accounts.map((a) => a.name).join(", ")}.`,
-      ...[now, prev].map((k) => {
-        const t = monthTotals(s.transactions, k);
-        return `Tháng ${k}: thu ${formatVnd(t.income)}, chi ${formatVnd(t.expense)}, ${t.count} giao dịch. Chi theo danh mục: ${
-          categoryBreakdown(s.transactions, k)
-            .map((c) => `${c.name} ${formatVnd(c.amount)}`)
-            .join("; ") || "chưa có"
-        }.`;
-      }),
-      `Ngân sách tháng này: ${
-        activeBudgets(s.budgets)
-          .map((b) => {
-            const p = budgetProgress(b, s.transactions);
-            return `${b.categoryId === "all" ? "Toàn bộ" : getCategory(b.categoryId).name} đã dùng ${formatVnd(p.spent)}/${formatVnd(b.limit)}`;
-          })
-          .join("; ") || "chưa đặt"
-      }.`,
-      `Hoá đơn định kỳ: ${
-        s.bills
-          .filter((b) => !b.trashedAt)
-          .map(
-            (b) =>
-              `${b.name} ${formatVnd(b.amount)} ngày ${b.dueDay}${b.paidMonths.includes(now) ? " (đã trả)" : ""}`,
-          )
-          .join("; ") || "không có"
-      }.`,
-      `Mục tiêu: ${s.goals.map((g) => `${g.name} ${formatVnd(g.saved)}/${formatVnd(g.target)} hạn ${formatDate(g.deadline)}`).join("; ") || "không có"}.`,
-      "60 giao dịch gần nhất:",
-      ...s.transactions
-        .slice(0, 60)
-        .map(
-          (t) =>
-            `${formatDate(t.date)} ${t.type === "income" ? "+" : t.type === "expense" ? "-" : "~"}${formatVnd(t.amount)} ${getCategory(t.categoryId).name}${t.note ? ` (${t.note})` : ""}`,
-        ),
-    ];
-    return lines.join("\n").slice(0, 19000);
-  };
+  return () =>
+    buildAssistantContext({
+      accounts: s.accounts,
+      transactions: s.transactions,
+      budgets: s.budgets,
+      bills: s.bills,
+      goals: s.goals,
+    });
 }
 
 function AssistantPage() {
   const ask = useServerFn(askAssistant);
   const buildContext = useFinanceContext();
+  const accounts = useFiGo((s) => s.accounts);
+  const txs = useFiGo((s) => s.transactions);
   const sessions = useFiGo((s) => s.assistantSessions);
   const setSessions = useFiGo((s) => s.setAssistantSessions);
   const triggerMascot = useUI((s) => s.triggerMascot);
+  const balance = totalBalance(accounts, txs);
   const started = useRef(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      return window.sessionStorage.getItem(ASSISTANT_DRAFT_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [busy, setBusy] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      if (text) window.sessionStorage.setItem(ASSISTANT_DRAFT_KEY, text);
+      else window.sessionStorage.removeItem(ASSISTANT_DRAFT_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, [text]);
 
   useEffect(() => {
     if (started.current) return;
@@ -339,7 +318,7 @@ function AssistantPage() {
         </SheetContent>
       </Sheet>
 
-      <div className="flex-1 space-y-3 pb-4">
+      <div className="flex-1 space-y-3 pb-28 lg:pb-6">
         {!msgs.length && (
           <motion.div
             initial={{ opacity: 0, y: 6 }}
@@ -354,9 +333,17 @@ function AssistantPage() {
             <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/15 via-teal-400/12 to-amber-400/15 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.3)]">
               <SquirrelMascot mood="thinking" size={52} />
             </div>
-            <p className="mt-3 text-base font-semibold">Phân tích sổ thu chi cá nhân</p>
+            <p className="mt-3 text-base font-semibold">Cố vấn tài chính cá nhân FiGo</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Chọn một câu hỏi gợi ý hoặc nhập nội dung cần tra cứu bên dưới.
+              Phân tích chi tiết theo số liệu thực tế trong sổ thu chi, lập kế hoạch tiết kiệm và
+              chiến lược phân bổ vốn.
+            </p>
+            <p className="mt-2.5 inline-flex flex-wrap items-center justify-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.07] px-3 py-1 text-[11px] font-medium tabular-nums text-emerald-700 dark:text-emerald-300">
+              <span>Đã đồng bộ {accounts.length} nguồn tiền</span>
+              <span aria-hidden>·</span>
+              <span>{txs.length} giao dịch</span>
+              <span aria-hidden>·</span>
+              <span>Tổng số dư {formatVnd(balance)}</span>
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {SUGGEST.map((q) => (
@@ -380,15 +367,27 @@ function AssistantPage() {
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className={m.role === "user" ? "flex justify-end" : "flex justify-start"}
           >
-            <div
-              className={
-                m.role === "user"
-                  ? "max-w-[85%] rounded-2xl rounded-br-sm border border-amber-200/35 bg-gradient-to-r from-emerald-600 via-primary to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.48)]"
-                  : "ios-card max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-bl-sm px-4 py-3 text-sm leading-relaxed tabular-nums"
-              }
-            >
-              {m.content.replace(/\*\*/g, "")}
-            </div>
+            {m.role === "user" ? (
+              <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-amber-200/35 bg-gradient-to-r from-emerald-600 via-primary to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.48)]">
+                {m.content}
+              </div>
+            ) : (
+              <div className="ios-card relative max-w-[92%] space-y-2.5 rounded-2xl rounded-bl-sm px-4 py-3.5 sm:px-5">
+                <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-700 dark:text-emerald-300">
+                    Phân tích từ Trợ lý FiGo
+                  </span>
+                  <CopyButton
+                    value={m.content}
+                    label="Đã sao chép nội dung phân tích"
+                    ariaLabel="Sao chép nội dung phân tích"
+                  >
+                    <span>Sao chép</span>
+                  </CopyButton>
+                </div>
+                <AssistantMessage content={m.content} />
+              </div>
+            )}
           </motion.div>
         ))}
         {busy && (
