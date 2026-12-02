@@ -4,6 +4,7 @@ import type {
   Budget,
   ChatMsg,
   ChatSession,
+  ChatSource,
   CustomCategory,
   Goal,
   Transaction,
@@ -173,6 +174,21 @@ function sanitizeGoal(raw: unknown): Goal | null {
   };
 }
 
+function sanitizeSources(raw: unknown): ChatSource[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: ChatSource[] = [];
+  for (const item of raw) {
+    const r = asRecord(item);
+    if (!r) continue;
+    const uri = str(r["uri"]).trim();
+    const title = str(r["title"]).trim();
+    if (!uri || !/^https?:\/\//i.test(uri)) continue;
+    out.push({ title: title || uri, uri });
+    if (out.length >= 6) break;
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 function sanitizeSession(raw: unknown): ChatSession | null {
   const r = asRecord(raw);
   if (!r) return null;
@@ -180,13 +196,18 @@ function sanitizeSession(raw: unknown): ChatSession | null {
   if (!id) return null;
   const messages: ChatMsg[] = Array.isArray(r["messages"])
     ? r["messages"]
-        .map((m) => {
+        .map((m): ChatMsg | null => {
           const mr = asRecord(m);
           if (!mr) return null;
           const role = mr["role"] === "assistant" ? "assistant" : "user";
           const content = str(mr["content"]);
           if (!content) return null;
-          return { role, content } satisfies ChatMsg;
+          const sources = sanitizeSources(mr["sources"]);
+          return {
+            role,
+            content,
+            ...(sources !== undefined ? { sources } : {}),
+          };
         })
         .filter((m): m is ChatMsg => m !== null)
     : [];

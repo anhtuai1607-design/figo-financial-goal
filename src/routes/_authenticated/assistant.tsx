@@ -28,6 +28,7 @@ import { cleanAssistantText } from "@/lib/assistant-format";
 import { formatDate, uid } from "@/lib/format";
 import { computeAssistantMobileFrame, useMobileViewport } from "@/lib/mobile-viewport";
 import { useFiGo } from "@/lib/store";
+import type { ChatMsg, ChatSession } from "@/lib/types";
 import { useUI } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
@@ -35,28 +36,18 @@ export const Route = createFileRoute("/_authenticated/assistant")({
   head: () => ({
     meta: metaFor(
       "Trợ lý AI tài chính",
-      "Hỏi FiGo về chi tiêu, ngân sách, kế hoạch tiết kiệm và đầu tư cá nhân.",
+      "Hỏi FiGo về chi tiêu, kiến thức tài chính, đầu tư hoặc tra cứu thông tin sản phẩm.",
     ),
   }),
   component: AssistantPage,
 });
 
 const SUGGEST = [
+  "Chứng khoán là gì và hoạt động như thế nào?",
   "Lập kế hoạch tiết kiệm 3 triệu/tháng từ chi tiêu hiện tại",
-  "Cách đầu tư chứng khoán hiệu quả nhất cho người mới với số vốn nhỏ?",
-  "Tháng này tôi chi nhiều nhất vào đâu và nên cắt giảm khoản nào?",
+  "So sánh thông tin và giá bán iPhone đáng mua hiện nay tại Việt Nam",
   "Đánh giá quỹ dự phòng & sức khoẻ tài chính hiện tại của tôi",
 ];
-
-type Msg = { role: "user" | "assistant"; content: string };
-
-interface ChatSession {
-  id: string;
-  title: string;
-  createdAt: string;
-  updatedAt: string;
-  messages: Msg[];
-}
 
 const STORAGE_KEY = "figo_assistant_sessions_v1";
 
@@ -89,7 +80,7 @@ function AssistantPage() {
   const { keyboardOpen, visualHeight, visualOffsetTop, isCompactViewport } = useMobileViewport();
   const started = useRef(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [text, setText] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
@@ -205,7 +196,7 @@ function AssistantPage() {
 
   async function send(q: string) {
     if (!q.trim() || busy) return;
-    const userMsg: Msg = { role: "user", content: q.trim() };
+    const userMsg: ChatMsg = { role: "user", content: q.trim() };
     const next = [...msgs, userMsg];
     setMsgs(next);
     setText("");
@@ -213,18 +204,27 @@ function AssistantPage() {
 
     try {
       const r = await ask({
-        data: { context: getFinanceContextSnapshot(), messages: next.slice(-12) },
+        data: {
+          context: getFinanceContextSnapshot(),
+          messages: next.slice(-12).map((m) => ({ role: m.role, content: m.content })),
+        },
       });
       if (r.error) {
         toast.error(r.error);
         setMsgs(next.slice(0, -1));
         setText(q);
       } else {
-        const fullMsgs: Msg[] = [...next, { role: "assistant", content: r.text }];
+        const sources = Array.isArray(r.sources) && r.sources.length > 0 ? r.sources : undefined;
+        const assistantMsg: ChatMsg = {
+          role: "assistant",
+          content: r.text,
+          ...(sources !== undefined ? { sources } : {}),
+        };
+        const fullMsgs: ChatMsg[] = [...next, assistantMsg];
         setMsgs(fullMsgs);
         triggerMascot({
           mood: "happy",
-          message: "Báo cáo phân tích từ Trợ lý AI đã sẵn sàng.",
+          message: "Phân tích từ Trợ lý AI đã sẵn sàng.",
         });
 
         const now = new Date().toISOString();
@@ -397,10 +397,10 @@ function AssistantPage() {
             <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/15 via-teal-400/12 to-amber-400/15 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.3)] sm:size-16">
               <SquirrelMascot mood="thinking" size={46} />
             </div>
-            <p className="mt-3 text-base font-semibold">Cố vấn tài chính cá nhân FiGo</p>
+            <p className="mt-3 text-base font-semibold">Trợ lý AI thông minh FiGo</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Phân tích chi tiết theo số liệu thực tế trong sổ thu chi, lập kế hoạch tiết kiệm và
-              chiến lược phân bổ vốn.
+              Giải đáp chuyên sâu kiến thức tài chính – đầu tư, tra cứu thông tin sản phẩm thực tế
+              và phân tích chi tiêu ngay trên sổ FiGo.
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {SUGGEST.map((q) => (
@@ -440,7 +440,7 @@ function AssistantPage() {
                     <span>Sao chép</span>
                   </CopyButton>
                 </div>
-                <AssistantMessage content={m.content} />
+                <AssistantMessage content={m.content} sources={m.sources} />
               </div>
             )}
           </div>
@@ -461,7 +461,7 @@ function AssistantPage() {
                 style={{ animation: "typing-dot 1.1s 0.36s infinite ease-in-out" }}
               />
             </span>
-            <span>Đang phân tích dữ liệu…</span>
+            <span>Đang tra cứu & phân tích…</span>
           </div>
         )}
       </div>
@@ -477,7 +477,7 @@ function AssistantPage() {
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Đặt câu hỏi về thu chi của bạn…"
+          placeholder="Hỏi về thu chi, kiến thức hoặc sản phẩm…"
           className="h-10 min-w-0 flex-1 border-0 bg-muted/40 px-3 text-base shadow-none focus-visible:ring-1 md:text-sm"
           aria-label="Câu hỏi"
         />

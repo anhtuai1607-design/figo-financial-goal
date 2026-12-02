@@ -7,7 +7,8 @@ export type AssistantBlock =
   | { type: "heading"; level: 2 | 3; runs: InlineRun[] }
   | { type: "paragraph"; runs: InlineRun[] }
   | { type: "bullet-list"; items: InlineRun[][] }
-  | { type: "ordered-list"; items: InlineRun[][] };
+  | { type: "ordered-list"; items: InlineRun[][] }
+  | { type: "table"; headers: InlineRun[][]; rows: InlineRun[][][] };
 
 function findMatchingBrace(input: string, openIdx: number): number {
   let depth = 0;
@@ -185,6 +186,23 @@ export function parseInlineRuns(text: string): InlineRun[] {
   return runs.length > 0 ? runs : [{ type: "text", value: text }];
 }
 
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return trimmed.split("|").map((cell) => cell.trim());
+}
+
+function isTableSeparatorLine(line: string): boolean {
+  const t = line.trim();
+  if (!t.includes("|") || !t.includes("-")) return false;
+  const cells = splitTableRow(t);
+  return cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
+
+function isTableCandidateLine(line: string): boolean {
+  const t = line.trim();
+  return t.includes("|") && splitTableRow(t).length >= 2;
+}
+
 export function parseAssistantBlocks(raw: string): AssistantBlock[] {
   const lines = cleanAssistantText(raw).split("\n");
   const blocks: AssistantBlock[] = [];
@@ -209,6 +227,27 @@ export function parseAssistantBlocks(raw: string): AssistantBlock[] {
         runs: parseInlineRuns(content),
       });
       i++;
+      continue;
+    }
+
+    const nextLine = (lines[i + 1] ?? "").trim();
+    if (isTableCandidateLine(trimmed) && isTableSeparatorLine(nextLine)) {
+      const headerCells = splitTableRow(trimmed);
+      const colCount = headerCells.length;
+      const headers = headerCells.map((cell) => parseInlineRuns(cell));
+      i += 2;
+      const rows: InlineRun[][][] = [];
+      while (i < lines.length) {
+        const cur = (lines[i] ?? "").trim();
+        if (!cur || !isTableCandidateLine(cur)) break;
+        const rawCells = splitTableRow(cur);
+        const normalized = Array.from({ length: colCount }, (_, colIdx) =>
+          parseInlineRuns(rawCells[colIdx] ?? ""),
+        );
+        rows.push(normalized);
+        i++;
+      }
+      blocks.push({ type: "table", headers, rows });
       continue;
     }
 
@@ -241,10 +280,12 @@ export function parseAssistantBlocks(raw: string): AssistantBlock[] {
     const paraLines: string[] = [];
     while (i < lines.length) {
       const cur = (lines[i] ?? "").trim();
+      const lookahead = (lines[i + 1] ?? "").trim();
       if (
         !cur ||
         /^[-*_]{3,}$/.test(cur) ||
         /^(#{2,4})\s+/.test(cur) ||
+        (isTableCandidateLine(cur) && isTableSeparatorLine(lookahead)) ||
         /^[-*•]\s+/.test(cur) ||
         /^\d+[.)]\s+/.test(cur)
       ) {

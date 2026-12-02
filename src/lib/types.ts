@@ -60,9 +60,15 @@ export interface Goal {
   createdAt: string;
 }
 
+export interface ChatSource {
+  title: string;
+  uri: string;
+}
+
 export interface ChatMsg {
   role: "user" | "assistant";
   content: string;
+  sources?: ChatSource[] | undefined;
 }
 export interface ChatSession {
   id: string;

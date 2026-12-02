@@ -73,3 +73,26 @@ test("cleanAssistantText handles fractions, inline math, and preserves USD amoun
     "Mức cần dành mỗi ngày: 3.000.000 đ / 30 = 100.000 đ (khoảng $120/tháng nếu quy đổi).",
   );
 });
+
+test("parseAssistantBlocks parses Markdown comparison tables alongside headings and lists", () => {
+  const md = [
+    "### So sánh dòng máy",
+    "| Mẫu máy | Giá tham khảo | Điểm nổi bật |",
+    "| --- | --- | --- |",
+    "| **iPhone 16** | ~20.990.000 đ | Chip A18, gọn nhẹ |",
+    "| **iPhone 16 Pro** | ~27.990.000 đ | Màn hình 120Hz |",
+    "",
+    "- Nên chọn máy chính hãng VN/A.",
+  ].join("\n");
+
+  const blocks = parseAssistantBlocks(md);
+  assert.equal(blocks.length, 3);
+  assert.equal(blocks[0]?.type, "heading");
+  assert.equal(blocks[1]?.type, "table");
+  assert.equal(blocks[2]?.type, "bullet-list");
+  if (blocks[1]?.type === "table") {
+    assert.equal(blocks[1].headers.length, 3);
+    assert.equal(blocks[1].rows.length, 2);
+    assert.deepEqual(blocks[1].rows[0]?.[0], [{ type: "bold", value: "iPhone 16" }]);
+  }
+});

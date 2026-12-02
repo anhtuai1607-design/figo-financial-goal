@@ -1,4 +1,5 @@
 import { parseAssistantBlocks, type InlineRun } from "@/lib/assistant-format";
+import type { ChatSource } from "@/lib/types";
 
 function renderRuns(runs: InlineRun[]) {
   return runs.map((r, idx) => {
@@ -30,7 +31,13 @@ function renderRuns(runs: InlineRun[]) {
   });
 }
 
-export function AssistantMessage({ content }: { content: string }) {
+export function AssistantMessage({
+  content,
+  sources,
+}: {
+  content: string;
+  sources?: ChatSource[] | undefined;
+}) {
   const blocks = parseAssistantBlocks(content);
 
   return (
@@ -48,6 +55,41 @@ export function AssistantMessage({ content }: { content: string }) {
               />
               <span className="min-w-0">{renderRuns(block.runs)}</span>
             </h4>
+          );
+        }
+
+        if (block.type === "table") {
+          return (
+            <div
+              key={idx}
+              className="min-w-0 max-w-full overflow-x-auto rounded-xl border border-emerald-500/20 bg-muted/25"
+            >
+              <table className="w-full min-w-[280px] border-collapse text-left text-xs sm:text-[13px]">
+                <thead>
+                  <tr className="border-b border-emerald-500/15 bg-emerald-500/10">
+                    {block.headers.map((headerRuns, hIdx) => (
+                      <th
+                        key={hIdx}
+                        className="px-3 py-2 font-semibold text-foreground whitespace-nowrap"
+                      >
+                        {renderRuns(headerRuns)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/50">
+                  {block.rows.map((rowCells, rIdx) => (
+                    <tr key={rIdx} className="hover:bg-muted/35">
+                      {rowCells.map((cellRuns, cIdx) => (
+                        <td key={cIdx} className="px-3 py-2 align-top text-foreground/90">
+                          {renderRuns(cellRuns)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           );
         }
 
@@ -88,6 +130,27 @@ export function AssistantMessage({ content }: { content: string }) {
           </p>
         );
       })}
+
+      {sources && sources.length > 0 && (
+        <div className="border-t border-border/60 pt-2.5">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            Nguồn tham khảo
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {sources.map((src, sIdx) => (
+              <a
+                key={`${src.uri}-${sIdx}`}
+                href={src.uri}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-center gap-1 rounded-lg border border-emerald-500/20 bg-emerald-500/8 px-2 py-1 text-[11px] font-medium text-emerald-700 transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/15 dark:text-emerald-300"
+              >
+                <span className="truncate max-w-[200px] sm:max-w-[260px]">{src.title}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

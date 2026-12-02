@@ -102,4 +102,32 @@ describe("snapshot-migration", () => {
     assert.equal(merged.transactions[1]?.id, "t-remote");
     assert.deepEqual(merged.hiddenCategories.sort(), ["ca_phe", "du_lich"]);
   });
+
+  it("preserves valid web sources on assistant session messages while filtering invalid URIs", () => {
+    const migrated = migrateUserSnapshot({
+      assistantSessions: [
+        {
+          id: "sess-1",
+          title: "Tra cứu iPhone",
+          createdAt: "2026-12-01T10:00:00.000Z",
+          updatedAt: "2026-12-01T10:05:00.000Z",
+          messages: [
+            { role: "user", content: "Giá iPhone 16?" },
+            {
+              role: "assistant",
+              content: "Thông tin tham khảo...",
+              sources: [
+                { title: "Apple VN", uri: "https://www.apple.com/vn/" },
+                { title: "Bad link", uri: "javascript:alert(1)" },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const assistantMsg = migrated.assistantSessions[0]?.messages[1];
+    assert.deepEqual(assistantMsg?.sources, [
+      { title: "Apple VN", uri: "https://www.apple.com/vn/" },
+    ]);
+  });
 });

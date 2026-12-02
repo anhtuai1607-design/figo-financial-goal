@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildAssistantContext, sanitizeGeminiModel } from "./assistant-context";
+import {
+  buildAssistantContext,
+  buildAssistantSystemInstruction,
+  classifyAssistantQuery,
+  sanitizeGeminiModel,
+} from "./assistant-context";
 
 test("sanitizeGeminiModel rejects deprecated models and maps to gemini-4-hydrogen", () => {
   assert.equal(sanitizeGeminiModel(undefined), "gemini-4-hydrogen");
@@ -10,6 +15,53 @@ test("sanitizeGeminiModel rejects deprecated models and maps to gemini-4-hydroge
   assert.equal(sanitizeGeminiModel("gemini-pro"), "gemini-4-hydrogen");
   assert.equal(sanitizeGeminiModel("models/gemini-4-hydrogen"), "gemini-4-hydrogen");
   assert.equal(sanitizeGeminiModel("gemini-4-neon"), "gemini-4-neon");
+});
+
+test("classifyAssistantQuery routes conceptual, product/realtime, personal, and hybrid queries accurately", () => {
+  assert.equal(classifyAssistantQuery("Chứng khoán là gì?"), "general");
+  assert.equal(classifyAssistantQuery("Giải thích lãi kép hoạt động ra sao"), "general");
+  assert.equal(
+    classifyAssistantQuery("Cho tôi thông tin về Iphone Duo để tôi mua"),
+    "product_or_realtime",
+  );
+  assert.equal(
+    classifyAssistantQuery("Lãi suất tiết kiệm Vietcombank hiện nay bao nhiêu?"),
+    "product_or_realtime",
+  );
+  assert.equal(
+    classifyAssistantQuery("Giá bán iPhone 16 Pro Max mới nhất tại Việt Nam"),
+    "product_or_realtime",
+  );
+  assert.equal(
+    classifyAssistantQuery("Lập kế hoạch tiết kiệm 3 triệu/tháng từ chi tiêu hiện tại"),
+    "personal_finance",
+  );
+  assert.equal(classifyAssistantQuery("Tiết kiệm 3 triệu trong 1 tháng"), "personal_finance");
+  assert.equal(
+    classifyAssistantQuery("Tháng này tôi tiêu nhiều nhất vào đâu?"),
+    "personal_finance",
+  );
+  assert.equal(
+    classifyAssistantQuery("Tôi muốn mua iPhone 16 Pro, số dư của tôi có đủ tiền không?"),
+    "hybrid",
+  );
+});
+
+test("buildAssistantSystemInstruction scopes ledger context only to personal_finance and hybrid modes", () => {
+  const sampleLedger = "TỔNG QUAN TÀI SẢN: Tổng số dư 0 đ";
+  const generalPrompt = buildAssistantSystemInstruction("general", sampleLedger);
+  assert.doesNotMatch(generalPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI/);
+  assert.match(generalPrompt, /KHÔNG chèn phần/);
+
+  const productPrompt = buildAssistantSystemInstruction("product_or_realtime", sampleLedger);
+  assert.doesNotMatch(productPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI/);
+  assert.match(productPrompt, /Google Search/);
+
+  const personalPrompt = buildAssistantSystemInstruction("personal_finance", sampleLedger);
+  assert.match(personalPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI:\nTỔNG QUAN TÀI SẢN/);
+
+  const hybridPrompt = buildAssistantSystemInstruction("hybrid", sampleLedger);
+  assert.match(hybridPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI:\nTỔNG QUAN TÀI SẢN/);
 });
 
 test("buildAssistantContext precomputes surplus, emergency runway, per-account balances, and unpaid bills", () => {
