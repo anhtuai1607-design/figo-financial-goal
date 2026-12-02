@@ -1,5 +1,4 @@
 import { parseAssistantBlocks, type InlineRun } from "@/lib/assistant-format";
-import type { ChatSource } from "@/lib/types";
 
 function renderRuns(runs: InlineRun[]) {
   return runs.map((r, idx) => {
@@ -31,13 +30,7 @@ function renderRuns(runs: InlineRun[]) {
   });
 }
 
-export function AssistantMessage({
-  content,
-  sources,
-}: {
-  content: string;
-  sources?: ChatSource[] | undefined;
-}) {
+export function AssistantMessage({ content }: { content: string }) {
   const blocks = parseAssistantBlocks(content);
 
   return (
@@ -130,27 +123,6 @@ export function AssistantMessage({
           </p>
         );
       })}
-
-      {sources && sources.length > 0 && (
-        <div className="border-t border-border/60 pt-2.5">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-            Nguồn tham khảo
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {sources.map((src, sIdx) => (
-              <a
-                key={`${src.uri}-${sIdx}`}
-                href={src.uri}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex max-w-full items-center gap-1 rounded-lg border border-emerald-500/20 bg-emerald-500/8 px-2 py-1 text-[11px] font-medium text-emerald-700 transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/15 dark:text-emerald-300"
-              >
-                <span className="truncate max-w-[200px] sm:max-w-[260px]">{src.title}</span>
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

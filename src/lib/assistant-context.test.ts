@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildAssistantContext,
   buildAssistantSystemInstruction,
-  buildGeminiAttemptPlan,
+  buildGeminiModelFallbackList,
   classifyAssistantQuery,
   isFreeTierGeminiModel,
   sanitizeGeminiModel,
@@ -23,40 +23,27 @@ test("sanitizeGeminiModel rejects deprecated and non-Gemini models and maps to g
   assert.equal(isFreeTierGeminiModel("gemini-4-neon"), false);
 });
 
-test("buildGeminiAttemptPlan steps down cleanly from paid/search to free-tier models", () => {
-  assert.deepEqual(buildGeminiAttemptPlan("gemini-4-neon", true), [
-    { model: "gemini-4-neon", useSearch: true },
-    { model: "gemini-4-hydrogen", useSearch: true },
-    { model: "gemini-4-hydrogen", useSearch: false },
-    { model: "gemini-3.1-flash-lite", useSearch: false },
+test("buildGeminiModelFallbackList returns clean deduplicated fallback order", () => {
+  assert.deepEqual(buildGeminiModelFallbackList("gemini-4-neon"), [
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
+    "gemini-2.5-flash",
+    "gemini-3.1-flash-lite",
   ]);
 
-  assert.deepEqual(buildGeminiAttemptPlan("gemini-4-hydrogen", true), [
-    { model: "gemini-4-hydrogen", useSearch: true },
-    { model: "gemini-4-hydrogen", useSearch: false },
-    { model: "gemini-3.1-flash-lite", useSearch: false },
-  ]);
-
-  assert.deepEqual(buildGeminiAttemptPlan("gemini-4-hydrogen", false), [
-    { model: "gemini-4-hydrogen", useSearch: false },
-    { model: "gemini-3.1-flash-lite", useSearch: false },
+  assert.deepEqual(buildGeminiModelFallbackList("gemini-4-hydrogen"), [
+    "gemini-4-hydrogen",
+    "gemini-2.5-flash",
+    "gemini-3.1-flash-lite",
   ]);
 });
 
-test("classifyAssistantQuery routes conceptual, product/realtime, personal, and hybrid queries accurately", () => {
+test("classifyAssistantQuery routes personal_finance and general queries cleanly", () => {
   assert.equal(classifyAssistantQuery("Chứng khoán là gì?"), "general");
   assert.equal(classifyAssistantQuery("Giải thích lãi kép hoạt động ra sao"), "general");
   assert.equal(
-    classifyAssistantQuery("Cho tôi thông tin về Iphone Duo để tôi mua"),
-    "product_or_realtime",
-  );
-  assert.equal(
     classifyAssistantQuery("Lãi suất tiết kiệm Vietcombank hiện nay bao nhiêu?"),
-    "product_or_realtime",
-  );
-  assert.equal(
-    classifyAssistantQuery("Giá bán iPhone 16 Pro Max mới nhất tại Việt Nam"),
-    "product_or_realtime",
+    "general",
   );
   assert.equal(
     classifyAssistantQuery("Lập kế hoạch tiết kiệm 3 triệu/tháng từ chi tiêu hiện tại"),
@@ -67,27 +54,25 @@ test("classifyAssistantQuery routes conceptual, product/realtime, personal, and 
     classifyAssistantQuery("Tháng này tôi tiêu nhiều nhất vào đâu?"),
     "personal_finance",
   );
+  assert.equal(classifyAssistantQuery("hôm nay tôi tiêu hết bao nhiêu tiền?"), "personal_finance");
+  assert.equal(
+    classifyAssistantQuery("Hiện nay tôi còn bao nhiêu tiền trong ví?"),
+    "personal_finance",
+  );
   assert.equal(
     classifyAssistantQuery("Tôi muốn mua iPhone 16 Pro, số dư của tôi có đủ tiền không?"),
-    "hybrid",
+    "personal_finance",
   );
 });
 
-test("buildAssistantSystemInstruction scopes ledger context only to personal_finance and hybrid modes", () => {
+test("buildAssistantSystemInstruction scopes ledger context only to personal_finance mode", () => {
   const sampleLedger = "TỔNG QUAN TÀI SẢN: Tổng số dư 0 đ";
   const generalPrompt = buildAssistantSystemInstruction("general", sampleLedger);
   assert.doesNotMatch(generalPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI/);
-  assert.match(generalPrompt, /KHÔNG chèn phần/);
-
-  const productPrompt = buildAssistantSystemInstruction("product_or_realtime", sampleLedger);
-  assert.doesNotMatch(productPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI/);
-  assert.match(productPrompt, /Google Search/);
+  assert.match(generalPrompt, /KHÔNG tự ý chèn kiểm tra số dư/);
 
   const personalPrompt = buildAssistantSystemInstruction("personal_finance", sampleLedger);
   assert.match(personalPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI:\nTỔNG QUAN TÀI SẢN/);
-
-  const hybridPrompt = buildAssistantSystemInstruction("hybrid", sampleLedger);
-  assert.match(hybridPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI:\nTỔNG QUAN TÀI SẢN/);
 });
 
 test("buildAssistantContext precomputes surplus, emergency runway, per-account balances, and unpaid bills", () => {

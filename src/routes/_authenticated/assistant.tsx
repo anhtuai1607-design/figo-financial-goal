@@ -35,18 +35,18 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/assistant")({
   head: () => ({
     meta: metaFor(
-      "Trợ lý AI tài chính",
-      "Hỏi FiGo về chi tiêu, kiến thức tài chính, đầu tư hoặc tra cứu thông tin sản phẩm.",
+      "Trợ lý tài chính",
+      "Hỏi FiGo về thu chi, ngân sách, mục tiêu tiết kiệm hoặc kiến thức tài chính.",
     ),
   }),
   component: AssistantPage,
 });
 
 const SUGGEST = [
-  "Chứng khoán là gì và hoạt động như thế nào?",
+  "Hôm nay tôi tiêu hết bao nhiêu tiền?",
+  "Tháng này tôi tiêu nhiều nhất vào đâu?",
   "Lập kế hoạch tiết kiệm 3 triệu/tháng từ chi tiêu hiện tại",
-  "So sánh thông tin và giá bán iPhone đáng mua hiện nay tại Việt Nam",
-  "Đánh giá quỹ dự phòng & sức khoẻ tài chính hiện tại của tôi",
+  "Chứng khoán là gì và hoạt động như thế nào?",
 ];
 
 const STORAGE_KEY = "figo_assistant_sessions_v1";
@@ -203,10 +203,16 @@ function AssistantPage() {
     setBusy(true);
 
     try {
+      const historyPayload = next.slice(-10).map((m, idx, arr) => {
+        const isLatest = idx === arr.length - 1;
+        const limit = isLatest ? 4000 : 6000;
+        const textVal = m.content.length > limit ? `${m.content.slice(0, limit - 1)}…` : m.content;
+        return { role: m.role, content: textVal };
+      });
       const r = await ask({
         data: {
           context: getFinanceContextSnapshot(),
-          messages: next.slice(-12).map((m) => ({ role: m.role, content: m.content })),
+          messages: historyPayload,
         },
       });
       if (r.error) {
@@ -214,11 +220,9 @@ function AssistantPage() {
         setMsgs(next.slice(0, -1));
         setText(q);
       } else {
-        const sources = Array.isArray(r.sources) && r.sources.length > 0 ? r.sources : undefined;
         const assistantMsg: ChatMsg = {
           role: "assistant",
           content: r.text,
-          ...(sources !== undefined ? { sources } : {}),
         };
         const fullMsgs: ChatMsg[] = [...next, assistantMsg];
         setMsgs(fullMsgs);
@@ -251,8 +255,13 @@ function AssistantPage() {
 
         setSessions(updatedList);
       }
-    } catch {
-      toast.error("Không kết nối được trợ lý AI.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (/unauthorized|token/i.test(msg)) {
+        toast.error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+      } else {
+        toast.error("Không kết nối được máy chủ Trợ lý AI, vui lòng thử lại.");
+      }
       setMsgs(next.slice(0, -1));
       setText(q);
     } finally {
@@ -397,10 +406,10 @@ function AssistantPage() {
             <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/15 via-teal-400/12 to-amber-400/15 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.3)] sm:size-16">
               <SquirrelMascot mood="thinking" size={46} />
             </div>
-            <p className="mt-3 text-base font-semibold">Trợ lý AI thông minh FiGo</p>
+            <p className="mt-3 text-base font-semibold">Trợ lý tài chính FiGo</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Giải đáp chuyên sâu kiến thức tài chính – đầu tư, tra cứu thông tin sản phẩm thực tế
-              và phân tích chi tiêu ngay trên sổ FiGo.
+              Phân tích chi tiêu thực tế trên sổ FiGo và giải đáp cụ thể, chi tiết đúng trọng tâm
+              câu hỏi của bạn.
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {SUGGEST.map((q) => (
@@ -440,7 +449,7 @@ function AssistantPage() {
                     <span>Sao chép</span>
                   </CopyButton>
                 </div>
-                <AssistantMessage content={m.content} sources={m.sources} />
+                <AssistantMessage content={m.content} />
               </div>
             )}
           </div>
@@ -461,7 +470,7 @@ function AssistantPage() {
                 style={{ animation: "typing-dot 1.1s 0.36s infinite ease-in-out" }}
               />
             </span>
-            <span>Đang tra cứu & phân tích…</span>
+            <span>Đang phân tích…</span>
           </div>
         )}
       </div>
@@ -477,7 +486,7 @@ function AssistantPage() {
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Hỏi về thu chi, kiến thức hoặc sản phẩm…"
+          placeholder="Đặt câu hỏi về thu chi của bạn..."
           className="h-10 min-w-0 flex-1 border-0 bg-muted/40 px-3 text-base shadow-none focus-visible:ring-1 md:text-sm"
           aria-label="Câu hỏi"
         />
