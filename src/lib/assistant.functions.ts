@@ -7,7 +7,6 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   buildAssistantSystemInstruction,
   buildGeminiModelFallbackList,
-  classifyAssistantQuery,
   isFreeTierGeminiModel,
   sanitizeGeminiModel,
 } from "./assistant-context";
@@ -130,10 +129,7 @@ export const askAssistant = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data }) => {
-    const lastUserQuery =
-      [...data.messages].reverse().find((m) => m.role === "user")?.content ?? "";
-    const mode = classifyAssistantQuery(lastUserQuery);
-    const systemInstruction = buildAssistantSystemInstruction(mode, data.context);
+    const systemInstruction = buildAssistantSystemInstruction(data.context);
 
     const geminiEnvKey = cleanEnvSecret(process.env["GEMINI_API_KEY"]);
     const genericKey = cleanEnvSecret(process.env["AI_API_KEY"]);

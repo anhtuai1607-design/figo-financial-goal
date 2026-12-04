@@ -4,7 +4,6 @@ import {
   buildAssistantContext,
   buildAssistantSystemInstruction,
   buildGeminiModelFallbackList,
-  classifyAssistantQuery,
   isFreeTierGeminiModel,
   sanitizeGeminiModel,
 } from "./assistant-context";
@@ -38,41 +37,15 @@ test("buildGeminiModelFallbackList returns clean deduplicated fallback order", (
   ]);
 });
 
-test("classifyAssistantQuery routes personal_finance and general queries cleanly", () => {
-  assert.equal(classifyAssistantQuery("Chứng khoán là gì?"), "general");
-  assert.equal(classifyAssistantQuery("Giải thích lãi kép hoạt động ra sao"), "general");
-  assert.equal(
-    classifyAssistantQuery("Lãi suất tiết kiệm Vietcombank hiện nay bao nhiêu?"),
-    "general",
+test("buildAssistantSystemInstruction always includes user ledger data and forbids refusing access", () => {
+  const sampleLedger = "TỔNG QUAN TÀI SẢN: Tổng số dư 21.000.000 đ";
+  const prompt = buildAssistantSystemInstruction(sampleLedger);
+  assert.match(
+    prompt,
+    /DỮ LIỆU SỔ THU CHI HIỆN TẠI:\nTỔNG QUAN TÀI SẢN: Tổng số dư 21\.000\.000 đ/,
   );
-  assert.equal(
-    classifyAssistantQuery("Lập kế hoạch tiết kiệm 3 triệu/tháng từ chi tiêu hiện tại"),
-    "personal_finance",
-  );
-  assert.equal(classifyAssistantQuery("Tiết kiệm 3 triệu trong 1 tháng"), "personal_finance");
-  assert.equal(
-    classifyAssistantQuery("Tháng này tôi tiêu nhiều nhất vào đâu?"),
-    "personal_finance",
-  );
-  assert.equal(classifyAssistantQuery("hôm nay tôi tiêu hết bao nhiêu tiền?"), "personal_finance");
-  assert.equal(
-    classifyAssistantQuery("Hiện nay tôi còn bao nhiêu tiền trong ví?"),
-    "personal_finance",
-  );
-  assert.equal(
-    classifyAssistantQuery("Tôi muốn mua iPhone 16 Pro, số dư của tôi có đủ tiền không?"),
-    "personal_finance",
-  );
-});
-
-test("buildAssistantSystemInstruction scopes ledger context only to personal_finance mode", () => {
-  const sampleLedger = "TỔNG QUAN TÀI SẢN: Tổng số dư 0 đ";
-  const generalPrompt = buildAssistantSystemInstruction("general", sampleLedger);
-  assert.doesNotMatch(generalPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI/);
-  assert.match(generalPrompt, /KHÔNG tự ý chèn kiểm tra số dư/);
-
-  const personalPrompt = buildAssistantSystemInstruction("personal_finance", sampleLedger);
-  assert.match(personalPrompt, /DỮ LIỆU SỔ THU CHI HIỆN TẠI:\nTỔNG QUAN TÀI SẢN/);
+  assert.match(prompt, /LUÔN CÓ ĐẦY ĐỦ QUYỀN ĐỌC/);
+  assert.match(prompt, /KHÔNG tự ý chèn kiểm tra số dư/);
 });
 
 test("buildAssistantContext precomputes surplus, emergency runway, per-account balances, and unpaid bills", () => {
@@ -144,6 +117,14 @@ test("buildAssistantContext precomputes surplus, emergency runway, per-account b
   assert.match(ctx, /Vietcombank \(bank\): 19\.000\.000 đ/);
   assert.match(ctx, /Tiền mặt \(cash\): 2\.000\.000 đ/);
   assert.match(ctx, /Tổng số dư 21\.000\.000 đ/);
+  assert.match(
+    ctx,
+    /GIAO DỊCH HÔM NAY \(15\/11\/2026, 1 khoản\): Thu 0 đ \| Chi 3\.000\.000 đ \| Chi tiết: -3\.000\.000 đ \| Ăn uống \| Vietcombank \| Ăn uống siêu thị\./,
+  );
+  assert.match(
+    ctx,
+    /GIAO DỊCH HÔM QUA \(14\/11\/2026, 0 khoản\): Thu 0 đ \| Chi 0 đ \| Chi tiết: chưa phát sinh giao dịch\./,
+  );
   assert.match(
     ctx,
     /Thu 12\.000\.000 đ \| Chi 3\.000\.000 đ \| Thặng dư\/Chênh lệch 9\.000\.000 đ/,

@@ -12,7 +12,6 @@ import {
   budgetProgress,
   categoryBreakdown,
   goalStats,
-  inMonth,
   monthTotals,
   totalBalance,
 } from "./finance";
@@ -70,54 +69,26 @@ export function buildGeminiModelFallbackList(preferredModel: string): string[] {
   return out;
 }
 
-export type AssistantQueryMode = "personal_finance" | "general";
+export function buildAssistantSystemInstruction(ledgerContext: string): string {
+  return `Bạn là "Trợ lý tài chính FiGo" nói tiếng Việt tự nhiên, rõ ràng và đáng tin cậy.
 
-const PERSONAL_LEDGER_RE =
-  /(sổ\s*(?:thu\s*chi|figo)|trong\s*(?:ví|sổ|app|figo)|số\s*dư(?:\s+hiện\s+(?:tại|nay))?|tài\s*khoản\s+(?:của|ngân\s*hàng\s+của|hiện\s+có)|chi\s*tiêu\s+(?:của|hiện\s+tại|hôm\s*nay|tuần|tháng)|thu\s*chi(?:\s+của|\s+tháng|\s+hôm\s*nay)?|hôm\s*nay\s+(?:tôi|mình|em)?\s*(?:đã\s+)?(?:tiêu|chi|thu)|tháng\s*(?:này|trước)|tiêu\s*(?:gì|hết|nhiều|bao\s*nhiêu)|chi\s*(?:gì|hết|nhiều|bao\s*nhiêu)|cắt\s*giảm|ngân\s*sách(?:\s+của|\s+tháng)?|hạn\s*mức|hoá\s*đơn|hóa\s*đơn|quỹ\s*dự\s*phòng|sức\s*kho[eẻ]\s*tài\s*chính|tình\s*hình\s*tài\s*chính|tài\s*chính\s*(?:của\s*(?:tôi|mình|em)|hiện\s*tại)|(?:tôi|mình|em)\s+(?:đang\s+có|còn\s+bao\s*nhiêu|có\s+bao\s*nhiêu|nên\s+tiêu|chi\s+tiêu|đã\s+tiêu|đã\s+chi|kiếm\s+được)|của\s*(?:tôi|mình|em)\b|đủ\s*tiền|mua\s*nổi|lương\s*(?:của\s*(?:tôi|mình|em)|tháng|\d)|thu\s*nhập\s*(?:của|\d))/i;
+QUYỀN TRUY CẬP DỮ LIỆU SỔ FIGO (BẮT BUỘC):
+- Bạn LUÔN CÓ ĐẦY ĐỦ QUYỀN ĐỌC toàn bộ sổ thu chi FiGo của người dùng ngay trong phần \`DỮ LIỆU SỔ THU CHI HIỆN TẠI\` bên dưới (bao gồm giao dịch hôm nay, hôm qua, 60 giao dịch gần nhất, số dư từng tài khoản, ngân sách, hoá đơn định kỳ và mục tiêu tiết kiệm).
+- TUYỆT ĐỐI KHÔNG BAO GIỜ nói rằng bạn "không có quyền truy cập" hay "không xem được" dữ liệu giao dịch/sổ thu chi cá nhân của người dùng (kể cả nếu tin nhắn cũ trong phiên chat trước đó từng trả lời nhầm như vậy).
+- Nếu một ngày/mục không có giao dịch trong dữ liệu bên dưới, hãy báo rõ số liệu thực tế là **0 đ / chưa ghi nhận giao dịch nào**, KHÔNG nói là thiếu quyền.
 
-const SAVINGS_PLAN_RE =
-  /(lập\s*kế\s*hoạch\s*tiết\s*kiệm|mục\s*tiêu\s*tiết\s*kiệm|cách\s*tiết\s*kiệm|tiết\s*kiệm\s+(?:được\s+)?\d+|tiết\s*kiệm\s+(?:mỗi|1|một)\s*tháng|tiết\s*kiệm\s*trong\s*\d+\s*tháng)/i;
-
-/**
- * Classifies whether a question needs the user's FiGo ledger data or is a general question.
- */
-export function classifyAssistantQuery(query: string): AssistantQueryMode {
-  const q = query.trim();
-  if (!q) return "general";
-  const isSavingsPlan = SAVINGS_PLAN_RE.test(q) && !/lãi\s*suất\s*tiết\s*kiệm/i.test(q);
-  return PERSONAL_LEDGER_RE.test(q) || isSavingsPlan ? "personal_finance" : "general";
-}
-
-const CORE_SYSTEM_RULES = `Bạn là "Trợ lý tài chính FiGo" nói tiếng Việt tự nhiên, rõ ràng và đáng tin cậy.
-
-NGUYÊN TẮC TRẢ LỜI:
-1. ĐÚNG TRỌNG TÂM & CHI TIẾT CỤ THỂ:
-   - Trả lời thẳng vào đúng câu hỏi của người dùng, giải thích cụ thể, có cấu trúc rõ ràng và ví dụ dễ hiểu.
-   - Không lan man sang nội dung không được hỏi.
-   - Nếu người dùng hỏi về thông tin/sản phẩm/sự kiện mà bạn không có dữ liệu chắc chắn hoặc tên chưa rõ ràng, hãy nói thẳng rõ ràng chứ không tự suy đoán hay bịa số liệu.
-2. ĐỊNH DẠNG SẠCH, DỄ ĐỌC:
-   - Dùng \`### Tiêu đề\`, gạch đầu dòng \`-\`, danh sách đánh số \`1.\`, **in đậm** con số/ý chính và bảng Markdown (\`| Cột 1 | Cột 2 |\`) khi so sánh hoặc tóm tắt.
-   - KHÔNG dùng cú pháp LaTeX (\`$$...$$\`, \`$...$\`, \`\\[...\\]\`, \`\\(...\\)\`, \`\\text{...}\`, \`\\mathbf{...}\`, \`\\frac{...}{...}\`). Viết phép tính bằng tiếng Việt tự nhiên.`;
-
-export function buildAssistantSystemInstruction(
-  mode: AssistantQueryMode,
-  ledgerContext: string,
-): string {
-  if (mode === "general") {
-    return `${CORE_SYSTEM_RULES}
-
-CHẾ ĐỘ TRẢ LỜI — KIẾN THỨC & KHÁI NIỆM CHUNG:
-- Người dùng đang hỏi câu hỏi kiến thức/khái niệm chung, KHÔNG hỏi về ví tiền hay sổ thu chi của họ.
-- Giải thích cụ thể, chi tiết vào đúng chủ đề được hỏi (bản chất, cách hoạt động, ưu nhược điểm hoặc lưu ý thực tế).
-- KHÔNG tự ý chèn kiểm tra số dư hay dữ liệu sổ thu chi cá nhân FiGo vào câu trả lời.`;
-  }
-
-  return `${CORE_SYSTEM_RULES}
-
-CHẾ ĐỘ TRẢ LỜI — TÀI CHÍNH CÁ NHÂN TRÊN SỔ FIGO:
-- Lấy số liệu chính xác từ DỮ LIỆU SỔ THU CHI HIỆN TẠI bên dưới, tuyệt đối KHÔNG bịa giao dịch không có thật.
-- Tiền viết dạng \`1.500.000 đ\`, ngày \`DD/MM/YYYY\`.
-- Trả lời cụ thể, chi tiết đúng phần người dùng hỏi (ví dụ: chi tiêu hôm nay, top danh mục chi tháng này, hoá đơn, mục tiêu, hoặc kế hoạch tiết kiệm theo hạn mức **đ/ngày**).
+NGUYÊN TẮC TRẢ LỜI ĐÚNG TRỌNG TÂM:
+1. KHI NGƯỜI DÙNG HỎI VỀ THU CHI, TÀI CHÍNH CÁ NHÂN (dù diễn đạt tự nhiên như "hôm nay sài gì", "xài hết bao nhiêu", "mua những gì", "tốn nhiêu", "tổng hợp hôm nay", "hôm qua thì sao", "số dư", "liệt kê chi tiết", kế hoạch tiết kiệm, ngân sách, hoá đơn, mục tiêu...):
+   - Đọc trực tiếp và lấy số liệu CHÍNH XÁC từ \`DỮ LIỆU SỔ THU CHI HIỆN TẠI\`, tuyệt đối KHÔNG bịa giao dịch không có thật.
+   - Liệt kê cụ thể, rõ ràng từng khoản liên quan (số tiền, danh mục, tài khoản, ghi chú nếu có) và tổng cộng chính xác.
+   - Tiền viết dạng \`1.500.000 đ\`, ngày \`DD/MM/YYYY\`.
+2. KHI NGƯỜI DÙNG HỎI KIẾN THỨC / KHÁI NIỆM CHUNG (ví dụ: "Chứng khoán là gì?", "Lãi kép hoạt động ra sao?") và KHÔNG hỏi về tiền hay sổ của họ:
+   - Giải thích cụ thể, chi tiết, dễ hiểu vào đúng trọng tâm câu hỏi.
+   - KHÔNG tự ý chèn kiểm tra số dư hay nhắc dữ liệu sổ thu chi FiGo cá nhân vào câu trả lời.
+3. TRUNG THỰC & ĐỊNH DẠNG SẠCH:
+   - Nếu người dùng hỏi thông tin/sản phẩm/sự kiện ngoài sổ FiGo mà bạn không chắc chắn, hãy nói thẳng rõ ràng chứ không bịa số liệu.
+   - Dùng \`### Tiêu đề\`, gạch đầu dòng \`-\`, danh sách đánh số \`1.\`, **in đậm** con số/ý chính và bảng Markdown (\`| Cột 1 | Cột 2 |\`) khi so sánh hoặc tổng hợp nhiều khoản.
+   - KHÔNG dùng cú pháp LaTeX (\`$$...$$\`, \`$...$\`, \`\\[...\\]\`, \`\\(...\\)\`, \`\\text{...}\`, \`\\mathbf{...}\`, \`\\frac{...}{...}\`). Viết phép tính bằng tiếng Việt tự nhiên.
 
 DỮ LIỆU SỔ THU CHI HIỆN TẠI:
 ${ledgerContext}`;
@@ -132,6 +103,25 @@ export interface AssistantContextInput {
   now?: Date;
 }
 
+function formatTxDayList(
+  txs: Transaction[],
+  accountMap: Map<string, string>,
+): { expense: number; income: number; detail: string } {
+  const expense = txs.filter((t) => t.type === "expense").reduce((sum, t) => sum + t.amount, 0);
+  const income = txs.filter((t) => t.type === "income").reduce((sum, t) => sum + t.amount, 0);
+  const detail =
+    txs.length > 0
+      ? txs
+          .map((t) => {
+            const sign = t.type === "income" ? "+" : t.type === "expense" ? "-" : "~";
+            const acc = accountMap.get(t.accountId) ?? "Tài khoản";
+            return `${sign}${formatVnd(t.amount)} | ${getCategory(t.categoryId).name} | ${acc}${t.note ? ` | ${t.note}` : ""}`;
+          })
+          .join("; ")
+      : "chưa phát sinh giao dịch";
+  return { expense, income, detail };
+}
+
 export function buildAssistantContext({
   accounts,
   transactions,
@@ -144,6 +134,9 @@ export function buildAssistantContext({
   const todayStr = formatDate(todayIso);
   const nowKey = monthKey(now);
 
+  const yesterdayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const yesterdayStr = formatDate(yesterdayDate.toISOString());
+
   const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevKey = monthKey(prevDate);
 
@@ -153,6 +146,11 @@ export function buildAssistantContext({
 
   const balance = totalBalance(accounts, transactions);
   const accountMap = new Map(accounts.map((a) => [a.id, a.name]));
+
+  const sortedTransactions = [...transactions].sort((a, b) => {
+    const byDate = b.date.localeCompare(a.date);
+    return byDate !== 0 ? byDate : b.createdAt.localeCompare(a.createdAt);
+  });
 
   const curTotals = monthTotals(transactions, nowKey);
   const prevTotals = monthTotals(transactions, prevKey);
@@ -170,21 +168,22 @@ export function buildAssistantContext({
   const momPct =
     prevTotals.expense > 0 ? Math.round((momDiff / prevTotals.expense) * 1000) / 10 : null;
 
-  // Today's exact transactions
+  // Today's and yesterday's exact transactions (matched by calendar day across all transactions)
   const todayStart = startOfDay(now).getTime();
-  const todayTxs = inMonth(transactions, nowKey).filter((t) => {
+  const yesterdayStart = startOfDay(yesterdayDate).getTime();
+  const todayTxs: Transaction[] = [];
+  const yesterdayTxs: Transaction[] = [];
+  for (const t of sortedTransactions) {
     try {
-      return startOfDay(parseISO(t.date)).getTime() === todayStart;
+      const txDay = startOfDay(parseISO(t.date)).getTime();
+      if (txDay === todayStart) todayTxs.push(t);
+      else if (txDay === yesterdayStart) yesterdayTxs.push(t);
     } catch {
-      return false;
+      /* ignore malformed dates */
     }
-  });
-  const todayExpense = todayTxs
-    .filter((t) => t.type === "expense")
-    .reduce((sum, t) => sum + t.amount, 0);
-  const todayIncome = todayTxs
-    .filter((t) => t.type === "income")
-    .reduce((sum, t) => sum + t.amount, 0);
+  }
+  const todaySummary = formatTxDayList(todayTxs, accountMap);
+  const yesterdaySummary = formatTxDayList(yesterdayTxs, accountMap);
 
   // Emergency fund runway estimate
   const monthlyBurnBasis = curTotals.expense > 0 ? projectedExpense : prevTotals.expense;
@@ -248,30 +247,21 @@ export function buildAssistantContext({
           .join("; ")
       : "chưa có mục tiêu";
 
-  const todayTxLines =
-    todayTxs.length > 0
-      ? todayTxs
-          .map(
-            (t) =>
-              `${t.type === "income" ? "+" : t.type === "expense" ? "-" : "~"}${formatVnd(t.amount)} ${getCategory(t.categoryId).name}${t.note ? ` (${t.note})` : ""}`,
-          )
-          .join("; ")
-      : "chưa phát sinh giao dịch";
-
   const lines = [
     `THỜI ĐIỂM HIỆN TẠI: ${todayStr} | Ngày thứ ${elapsedDays}/${totalDays} của tháng ${nowKey} (còn ${remainingDays} ngày hết tháng).`,
     `TỔNG QUAN TÀI SẢN: Tổng số dư ${formatVnd(balance)} trên ${accounts.length} tài khoản (${accountSummary}).`,
+    `GIAO DỊCH HÔM NAY (${todayStr}, ${todayTxs.length} khoản): Thu ${formatVnd(todaySummary.income)} | Chi ${formatVnd(todaySummary.expense)} | Chi tiết: ${todaySummary.detail}.`,
+    `GIAO DỊCH HÔM QUA (${yesterdayStr}, ${yesterdayTxs.length} khoản): Thu ${formatVnd(yesterdaySummary.income)} | Chi ${formatVnd(yesterdaySummary.expense)} | Chi tiết: ${yesterdaySummary.detail}.`,
     `DÒNG TIỀN THÁNG NÀY (${nowKey}): Thu ${formatVnd(curTotals.income)} | Chi ${formatVnd(curTotals.expense)} | Thặng dư/Chênh lệch ${formatVnd(curTotals.net)} (${curTotals.count} giao dịch)${saveRate !== null ? ` | Tỷ lệ giữ lại: ${saveRate}%` : ""}.`,
     `NHỊP CHI TIÊU & DỰ PHÓNG: Chi bình quân ${formatVnd(avgDailyExpense)}/ngày | Dự phóng hết tháng ~${formatVnd(projectedExpense)}${runwayMonths !== null ? ` | Quỹ dự phòng hiện tại đủ cho ~${runwayMonths} tháng chi tiêu (chuẩn an toàn 3-6 tháng)` : ""}.`,
     `CƠ CẤU CHI THÁNG NÀY: ${curCatSummary}.`,
     `THÁNG TRƯỚC (${prevKey}): Thu ${formatVnd(prevTotals.income)} | Chi ${formatVnd(prevTotals.expense)} | Chênh lệch ${formatVnd(prevTotals.net)}${momPct !== null ? ` | So với tháng trước: chi ${momDiff >= 0 ? "tăng" : "giảm"} ${formatVnd(Math.abs(momDiff))} (${momPct >= 0 ? "+" : ""}${momPct}%)` : ""}.`,
     `CƠ CẤU CHI THÁNG TRƯỚC: ${prevCatSummary}.`,
-    `GIAO DỊCH HÔM NAY (${todayStr}): Thu ${formatVnd(todayIncome)}, Chi ${formatVnd(todayExpense)} | Chi tiết: ${todayTxLines}.`,
     `NGÂN SÁCH ĐANG ÁP DỤNG: ${budgetSummary}.`,
     `HOÁ ĐƠN ĐỊNH KỲ: ${billSummary}.`,
     `MỤC TIÊU TIẾT KIỆM: ${goalSummary}.`,
     "60 GIAO DỊCH GẦN NHẤT:",
-    ...transactions.slice(0, 60).map((t) => {
+    ...sortedTransactions.slice(0, 60).map((t) => {
       const sign = t.type === "income" ? "+" : t.type === "expense" ? "-" : "~";
       const acc = accountMap.get(t.accountId) ?? "Tài khoản";
       return `${formatDate(t.date)} | ${sign}${formatVnd(t.amount)} | ${getCategory(t.categoryId).name} | ${acc}${t.note ? ` | ${t.note}` : ""}`;
